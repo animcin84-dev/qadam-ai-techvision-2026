@@ -50,3 +50,7 @@ ignore = ["RUF001"]
 python_version = "3.12"
 strict = true
 packages = ["qadam_api"]
+
+[[tool.mypy.overrides]]
+module = ["fitz", "fitz.*"]
+ignore_missing_imports = true
