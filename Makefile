@@ -1,4 +1,4 @@
-.PHONY: install test lint typecheck build dev verify docs-check demo-documents seed-corpus e2e screenshots pitch up down logs
+.PHONY: install test lint typecheck build dev verify docs-check evaluate demo-documents seed-corpus e2e screenshots pitch up down logs
 
 install:
 	pnpm install
@@ -24,6 +24,9 @@ verify:
 
 docs-check:
 	python scripts/check_markdown_links.py
+
+evaluate: demo-documents
+	cd apps/api && uv run python ../../scripts/evaluate_mvp.py --output ../../docs/evaluation-results.json
 
 demo-documents:
 	cd apps/api && uv run python ../../scripts/create_demo_documents.py

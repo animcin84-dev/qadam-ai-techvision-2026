@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -9,96 +10,12 @@ from qadam_api.legal.retriever import HybridRetriever, RetrievalQuery
 from qadam_api.providers.embeddings import DeterministicHashEmbedding
 
 CORPUS_ROOT = Path(__file__).parents[4] / "corpus/legal"
+RETRIEVAL_FIXTURE = Path(__file__).parents[4] / "evaluation/retrieval_cases.json"
 
-CASES: tuple[tuple[str, ClauseType, set[str]], ...] = (
-    (
-        "Какие данные должны точно определять объект аренды?",
-        ClauseType.PROPERTY,
-        {"civil-542-property-identity"},
-    ),
-    (
-        "Что такое договор имущественного найма?",
-        ClauseType.PROPERTY,
-        {"civil-540-lease-definition"},
-    ),
-    ("Что будет, если в договоре не указан срок?", ClauseType.TERM, {"civil-545-unspecified-term"}),
-    ("Где фиксируются порядок и срок оплаты?", ClauseType.RENT, {"civil-546-rent-payment"}),
-    (
-        "В каком состоянии должны передать квартиру?",
-        ClauseType.HANDOVER,
-        {"civil-547-handover-condition"},
-    ),
-    (
-        "Что делать, если у квартиры обнаружены недостатки?",
-        ClauseType.REPAIRS,
-        {"civil-548-defects-remedies"},
-    ),
-    (
-        "Кто по умолчанию делает капитальный ремонт?",
-        ClauseType.REPAIRS,
-        {"civil-552-capital-repair"},
-    ),
-    (
-        "Сохраняется ли аренда при смене собственника?",
-        ClauseType.TERMINATION,
-        {"civil-559-change-of-owner", "housing-24-change-of-owner"},
-    ),
-    (
-        "Нужен ли письменный договор, если хозяин не живет в квартире?",
-        ClauseType.TERM,
-        {"housing-24-written-form-and-occupancy"},
-    ),
-    (
-        "Можно ли вселить членов семьи в отдельную съемную квартиру?",
-        ClauseType.OCCUPANCY,
-        {"housing-24-written-form-and-occupancy"},
-    ),
-    (
-        "Нужно ли согласие хозяина на других жильцов, когда он живет рядом?",
-        ClauseType.OCCUPANCY,
-        {"housing-25-owner-occupied"},
-    ),
-    (
-        "Есть ли автоматическое продление при проживании собственника?",
-        ClauseType.TERM,
-        {"housing-25-owner-occupied"},
-    ),
-    (
-        "Когда допустима трансграничная передача персональных данных?",
-        ClauseType.OTHER,
-        {"personal-data-16-cross-border"},
-    ),
-    ("Нужно ли согласие на обработку документа?", ClauseType.OTHER, {"personal-data-7-consent"}),
-    (
-        "Какие принципы конфиденциальности и безопасности действуют?",
-        ClauseType.OTHER,
-        {"personal-data-5-principles"},
-    ),
-    (
-        "Нужно ли обезличивать данные для исследования?",
-        ClauseType.OTHER,
-        {"personal-data-17-anonymisation"},
-    ),
-    (
-        "Как в договоре определить оплату коммунальных услуг?",
-        ClauseType.UTILITIES,
-        {"civil-546-rent-payment"},
-    ),
-    (
-        "Как должны быть определены условия платежа и депозита?",
-        ClauseType.DEPOSIT,
-        {"civil-546-rent-payment"},
-    ),
-    (
-        "Как прекратить бессрочную аренду недвижимости?",
-        ClauseType.TERMINATION,
-        {"civil-545-unspecified-term"},
-    ),
-    (
-        "Прекращается ли договор, если квартиру продадут?",
-        ClauseType.TERMINATION,
-        {"civil-559-change-of-owner", "housing-24-change-of-owner"},
-    ),
+_fixture = json.loads(RETRIEVAL_FIXTURE.read_text(encoding="utf-8"))
+CASES: tuple[tuple[str, ClauseType, set[str]], ...] = tuple(
+    (case["text"], ClauseType(case["clause_type"]), set(case["expected_ids"]))
+    for case in _fixture["cases"]
 )
 
 
