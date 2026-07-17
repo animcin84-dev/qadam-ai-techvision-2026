@@ -1,28 +1,185 @@
 # QADAM AI
 
-**Understand before you sign.**
+> Понять договор аренды до подписи — с точным фрагментом, официальным источником и
+> конкретным следующим шагом.
 
-QADAM AI is a Kazakhstan-focused rental-contract guardian for non-resident students aged
-18–22 who are renting independently for the first time. The product turns a complex rental
-agreement into a grounded report with contract excerpts, relevant Kazakhstan legal sources,
-risk explanations, and concrete questions to ask before signing.
+QADAM AI — работающий MVP для одного пользователя и одной острой боли: иногородний студент
+18–22 лет в Казахстане впервые снимает жильё и не понимает рискованные условия договора до
+подписания. Сервис принимает PDF/DOCX, маскирует персональные идентификаторы, извлекает условия,
+находит риски, связывает выводы с версионированными нормами права РК и помогает сформулировать
+вопрос арендодателю.
 
-This repository is being built for the Tech Vision 2026 online stage. The initial committed
-documentation defines the product scope and the test-driven delivery plan; application code is
-developed incrementally from 17 July 2026.
+Проект создан с 17 июля 2026 года для онлайн-этапа Tech Vision 2026, направление Social & Human
+Capital, проблемная зона «Гражданская грамотность». Официальный бриф требует работающий код,
+публичный репозиторий, PDF до 12 слайдов и demo до 3 минут; технический фильтр отсеивает проекты
+только с макетом. См. [матрицу соответствия](docs/hackathon-alignment.md).
 
-## Current development commands
+## Что уже работает
+
+- PDF/DOCX до 10 МБ: проверка реальной сигнатуры, защита от пустых/зашифрованных/поддельных
+  файлов и явный `ocr_required` для сканов без текстового слоя.
+- Маскирование ИИН, телефонов, email и номеров карт до любого внешнего explanation provider.
+- Русско-казахская нормализация и извлечение 14 семейств условий аренды.
+- Проверяемые risk rules: депозит, одностороннее изменение цены, доступ хозяина, ремонт,
+  расторжение, отсутствие срока/адреса/коммуналки и другие.
+- Hybrid retrieval по 15 фрагментам официальных актов: lexical 0.45 + vector 0.35 + metadata
+  0.20, затем inspectable reranking.
+- Grounding gate не пропускает выдуманный source ID, нерелевантную норму, сильный вывод без
+  фрагмента договора или категоричное «незаконно» без прямого основания.
+- Асинхронный жизненный цикл `queued → extracting → analyzing → completed/failed`, приватный
+  токен доступа и PostgreSQL persistence.
+- Grounded Q&A, отказ при недостатке доказательств и генератор сообщения арендодателю.
+- Доступный адаптивный интерфейс: keyboard path, visible focus, 44 px targets, reduced motion,
+  текстовые severity labels и mobile disclosure.
+- Полностью автономный demo без внешнего API-ключа; OpenAI-compatible structured adapter имеет
+  schema/citation allow-list и безопасный deterministic fallback.
+
+## Быстрый запуск через Docker
+
+Нужны Docker Engine и Compose.
+
+```bash
+make up
+```
+
+Откройте [http://localhost:3000](http://localhost:3000). API healthcheck:
+[http://localhost:8000/healthz](http://localhost:8000/healthz).
+
+Для демонстрации используйте
+[`demo/contracts/qadam-risky-contract.pdf`](demo/contracts/qadam-risky-contract.pdf). Документ
+синтетический и детерминированно генерируется из одноимённого UTF-8 `.txt`:
+
+```bash
+make demo-documents
+make seed-corpus
+make e2e
+```
+
+Остановить stack:
+
+```bash
+make down
+```
+
+## Локальная разработка
+
+Нужны Node.js 24, pnpm 11.3, Python 3.13 и uv 0.11.
 
 ```bash
 make install
-make test
+make demo-documents
 ```
 
-The full local runtime, architecture, safety model, demo flow, and submission evidence will be
-documented alongside the implemented vertical slice.
+Терминал 1:
 
-## Safety
+```bash
+cd apps/api
+uv run uvicorn qadam_api.main:app --reload --port 8000
+```
 
-QADAM AI provides educational information and does not replace a lawyer, notary, or official
-legal consultation. The system must not make a categorical legal claim without a displayed
-official source.
+Терминал 2:
+
+```bash
+NEXT_PUBLIC_API_URL=http://localhost:8000 pnpm --filter web dev
+```
+
+Без `QADAM_DATABASE_URL` API использует process-local memory repository. Для PostgreSQL задайте
+`QADAM_DATABASE_URL=postgresql+psycopg://qadam:qadam@localhost:5432/qadam`. Полный пример —
+в [`.env.example`](.env.example).
+
+## Проверка качества
+
+```bash
+# Все unit/integration tests, lint, strict types и production build
+pnpm verify
+
+# Backend отдельно
+cd apps/api
+uv run pytest -q
+uv run ruff check src tests
+uv run mypy src
+
+# Browser journey
+cd ../..
+pnpm --filter web exec playwright install chromium
+make e2e
+```
+
+Текущий проверяемый набор: 118 backend tests, 22 frontend component/client tests, 20
+labelled retrieval queries и Playwright journey через настоящий синтетический PDF. Порог retrieval
+hit@5 — `≥0.90`; все 20 текущих запросов находят ожидаемый официальный фрагмент в top-5.
+
+## Архитектура
+
+```mermaid
+flowchart LR
+  U[Студент / Next.js] -->|PDF/DOCX + consent| A[FastAPI]
+  A --> V[Signature validation + parser]
+  V --> M[PII masking + RU/KZ normalization]
+  M --> C[Clause extractor + risk rules]
+  C --> R[Hybrid legal retrieval + reranker]
+  R --> G[Explanation provider + grounding gate]
+  G --> P[(PostgreSQL / in-memory)]
+  P --> U
+  R --> L[(Versioned legal corpus\nAdilet snapshot 2026-07-17)]
+```
+
+Подробно: [системная архитектура](docs/architecture.md), [AI/RAG pipeline](docs/ai-pipeline.md),
+[происхождение правового корпуса](docs/corpus-provenance.md).
+
+## API
+
+| Метод | Путь | Назначение |
+|---|---|---|
+| `POST` | `/api/v1/analyses` | Принять PDF/DOCX, вернуть `202`, ID и приватный токен |
+| `GET` | `/api/v1/analyses/{id}` | Polling отчёта с `X-Analysis-Token` |
+| `GET` | `/api/v1/analyses/{id}/findings` | Структурированные находки |
+| `POST` | `/api/v1/analyses/{id}/questions` | Вопрос, ограниченный доказательствами отчёта |
+| `POST` | `/api/v1/analyses/{id}/negotiation` | Сообщение по выбранной находке |
+| `POST` | `/api/v1/analyses/{id}/feedback` | Оценка 1–5 и необязательный комментарий |
+| `GET` | `/healthz` | Readiness endpoint |
+
+OpenAPI доступен по `/docs` и `/openapi.json`.
+
+## Данные, приватность и границы
+
+- Сырые байты договора существуют только в памяти запроса/background task и не записываются в
+  базу. Хранятся SHA-256, маскированные фрагменты, находки и журнал взаимодействий.
+- Токен отчёта хранится в PostgreSQL только как SHA-256; открытый токен остаётся в `localStorage`
+  браузера. Ссылку на отчёт нельзя считать публичной.
+- Автоматическая очистка сохранённых отчётов пока не реализована. Для demo удалите Docker volume
+  командой `docker compose down -v`; production deployment обязан добавить retention job.
+- Корпус — небольшой hand-curated snapshot, а не полная правовая база. Перед решением пользователь
+  должен открыть ссылку «Әділет» и проверить действующую редакцию.
+- QADAM даёт информационную помощь, не юридическое заключение и не замену юриста/нотариуса.
+- OCR фотографий, redlining исходного DOCX и production-grade semantic embeddings не входят в
+  online-stage MVP; интерфейс сообщает эти ограничения явно.
+
+## Research и материалы сдачи
+
+- [Research evidence pack](docs/research/README.md) — guide, consent и матрица без выдуманных
+  интервью.
+- [Pitch deck](pitch/QADAM_AI_Pitch_Deck.pdf) — будет отрендерен из HTML и ограничен 11 слайдами.
+- [Трёхминутный demo script](docs/demo-script.md).
+- [Demo reliability checklist](docs/demo-recording-checklist.md).
+
+До сдачи команда должна заменить только отмеченные `TEAM INPUT REQUIRED` поля: реальные
+интервью/CustDev, имена участников, публичный URL репозитория и demo/video URL. Код, тестовые
+метрики и источники уже воспроизводимы из репозитория.
+
+## Структура
+
+```text
+apps/api/        FastAPI, analysis/RAG, repositories, tests
+apps/web/        Next.js UI, component tests, Playwright E2E
+corpus/legal/    versioned official-law passages + manifest
+demo/contracts/  transparent synthetic sources and generated PDF/DOCX
+docs/            architecture, research, demo and alignment evidence
+pitch/           HTML/PDF pitch deck
+scripts/         deterministic artifact generators
+```
+
+## Лицензирование
+
+Исходный код проекта доступен по MIT License. Тексты правовых актов и официальный бриф принадлежат
+соответствующим правообладателям и включены только как источники/контекст с прямыми ссылками.
