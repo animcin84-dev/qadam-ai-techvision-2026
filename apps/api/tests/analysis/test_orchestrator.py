@@ -68,7 +68,8 @@ def test_analyzes_risky_contract_end_to_end_with_grounded_findings() -> None:
     provider = CapturingProvider()
     stages: list[PipelineStage] = []
 
-    report = make_orchestrator(provider).analyze(upload, on_stage=stages.append)
+    outcome = make_orchestrator(provider).analyze(upload, on_stage=stages.append)
+    report = outcome.report
 
     assert report.status is AnalysisStatus.COMPLETED
     assert report.language == "ru"
@@ -100,6 +101,12 @@ def test_analyzes_risky_contract_end_to_end_with_grounded_findings() -> None:
         for context in provider.contexts
         if context.rule.clause
     )
+    assert outcome.evidence
+    assert any(block.page_number is None for block in outcome.evidence)
+    assert all("020101501234" not in block.text for block in outcome.evidence)
+    assert any("[ИИН_1]" in block.text for block in outcome.evidence)
+    assert all(len(block.checksum_sha256) == 64 for block in outcome.evidence)
+    assert [block.block_index for block in outcome.evidence] == list(range(len(outcome.evidence)))
 
 
 def test_scan_like_pdf_returns_recoverable_failure_without_provider_call() -> None:
@@ -107,10 +114,12 @@ def test_scan_like_pdf_returns_recoverable_failure_without_provider_call() -> No
     provider = CapturingProvider()
     stages: list[PipelineStage] = []
 
-    report = make_orchestrator(provider).analyze(upload, on_stage=stages.append)
+    outcome = make_orchestrator(provider).analyze(upload, on_stage=stages.append)
+    report = outcome.report
 
     assert report.status is AnalysisStatus.FAILED
     assert report.failure_code == "ocr_required"
     assert report.findings == []
     assert provider.contexts == []
     assert stages == [PipelineStage.EXTRACTING_TEXT, PipelineStage.FAILED]
+    assert outcome.evidence == ()
