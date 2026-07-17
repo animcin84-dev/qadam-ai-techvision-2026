@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Literal, Protocol
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
 from qadam_api.documents.types import DocumentEvidenceBlock
-from qadam_api.domain import AnalysisReport, AnalysisStatus, Citation
+from qadam_api.domain import AnalysisReport, AnalysisStatus, Citation, ClauseType, Severity
 
 WORD_RE = re.compile(r"[0-9]+(?:[ .,-][0-9]+)*|[а-яәіңғүұқөһёa-z]+", re.IGNORECASE)
 STOP_WORDS = {
@@ -106,6 +107,28 @@ CONCEPTS = (
     frozenset({"оплачивает", "оплат", "төлейді"}),
 )
 MIN_SCORE = 0.35
+ACTION_PATTERNS = (
+    "что делать",
+    "как решить",
+    "как исправить",
+    "как изменить",
+    "как уточнить",
+    "не істеу керек",
+    "қалай түзет",
+    "қалай өзгерт",
+)
+QUESTION_FAMILIES: dict[ClauseType, tuple[str, ...]] = {
+    ClauseType.DEPOSIT: ("депозит", "залог", "кепіл"),
+    ClauseType.RENT: ("арендная плата", "жалдау ақы", "плата"),
+    ClauseType.RENT_CHANGE: ("повыс", "изменение цены", "бағаны", "ақысын өзгерт"),
+    ClauseType.TERMINATION: ("растор", "высел", "прекращ", "шартты бұзу", "тоқтат"),
+    ClauseType.UTILITIES: ("коммун", "свет", "вода", "жарық", "су"),
+    ClauseType.REPAIRS: ("ремонт", "полом", "повреж", "жөндеу"),
+    ClauseType.LANDLORD_ACCESS: ("доступ", "визит", "арендодатель", "кіру"),
+    ClauseType.TERM: ("срок", "мерзім"),
+    ClauseType.PROPERTY: ("адрес", "объект", "мекенжай", "нысан"),
+    ClauseType.OCCUPANCY: ("прожив", "жить", "кошк", "тұру", "мысық"),
+}
 
 
 class EvidenceMatch(BaseModel):
@@ -137,9 +160,11 @@ class GroundedQuestionAnswer(BaseModel):
     """Validated answer plus the exact masked document evidence supporting it."""
 
     answer: str
+    mode: Literal["document", "action"] = "document"
     confidence: float = Field(ge=0.0, le=1.0)
     evidence: tuple[EvidenceMatch, ...]
     citations: tuple[Citation, ...] = ()
+    finding_ids: tuple[UUID, ...] = ()
 
 
 class QuestionAnswerProvider(Protocol):
@@ -203,6 +228,86 @@ class ResilientQuestionProvider:
             return self._fallback.answer(context)
 
 
+def question_categories(question: str) -> set[ClauseType]:
+    """Return explicitly named rental clause families without inferring generic action verbs."""
+
+    normalized = question.casefold().replace("ё", "е")
+    return {
+        category
+        for category, patterns in QUESTION_FAMILIES.items()
+        if any(pattern in normalized for pattern in patterns)
+    }
+
+
+def _is_action_question(question: str) -> bool:
+    normalized = question.casefold().replace("ё", "е")
+    return any(pattern in normalized for pattern in ACTION_PATTERNS)
+
+
+def _answer_from_findings(
+    question: str,
+    evidence: tuple[DocumentEvidenceBlock, ...],
+    report: AnalysisReport,
+) -> GroundedQuestionAnswer | None:
+    categories = question_categories(question)
+    severity_order = {Severity.HIGH: 0, Severity.ATTENTION: 1, Severity.INFO: 2}
+    candidates = [
+        finding
+        for finding in report.findings
+        if finding.clause is not None
+        and (not categories or finding.category in categories)
+    ]
+    candidates.sort(
+        key=lambda finding: (
+            severity_order[finding.severity],
+            -finding.confidence,
+            str(finding.id),
+        )
+    )
+
+    selected_findings = []
+    selected_evidence: list[EvidenceMatch] = []
+    for finding in candidates:
+        clause = finding.clause
+        if clause is None:
+            continue
+        matching_blocks = [
+            block
+            for block in evidence
+            if clause.span.block_start <= block.source_block_index <= clause.span.block_end
+        ]
+        if not matching_blocks:
+            continue
+        selected_findings.append(finding)
+        selected_evidence.extend(
+            EvidenceMatch(block=block, score=finding.confidence)
+            for block in matching_blocks
+        )
+        if len(selected_findings) == 3:
+            break
+
+    if not selected_findings:
+        return None
+
+    citations = {
+        citation.source_id: citation
+        for finding in selected_findings
+        for citation in finding.citations
+    }
+    answer_lines = [
+        f"{index}. {finding.title}: {finding.action}"
+        for index, finding in enumerate(selected_findings, start=1)
+    ]
+    return GroundedQuestionAnswer(
+        answer="\n".join(answer_lines),
+        mode="action",
+        confidence=min(finding.confidence for finding in selected_findings),
+        evidence=tuple(selected_evidence[:3]),
+        citations=tuple(citations.values()),
+        finding_ids=tuple(finding.id for finding in selected_findings),
+    )
+
+
 class DocumentQuestionAnswerer:
     """Retrieve, generate, and ground an answer for one completed analysis."""
 
@@ -217,6 +322,8 @@ class DocumentQuestionAnswerer:
     ) -> GroundedQuestionAnswer | None:
         if report.status is not AnalysisStatus.COMPLETED:
             return None
+        if _is_action_question(question):
+            return _answer_from_findings(question, evidence, report)
         matches = rank_document_evidence(question, evidence)
         if not matches:
             return None

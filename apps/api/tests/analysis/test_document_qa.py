@@ -14,7 +14,16 @@ from qadam_api.analysis.document_qa import (
     rank_document_evidence,
 )
 from qadam_api.documents.types import DocumentEvidenceBlock
-from qadam_api.domain import AnalysisReport, AnalysisStatus
+from qadam_api.domain import (
+    AnalysisReport,
+    AnalysisStatus,
+    Citation,
+    Clause,
+    ClauseSpan,
+    ClauseType,
+    Finding,
+    Severity,
+)
 
 
 def evidence(index: int, text: str, page: int | None = 1) -> DocumentEvidenceBlock:
@@ -141,6 +150,128 @@ def completed_report(status: AnalysisStatus = AnalysisStatus.COMPLETED) -> Analy
         language="ru",
         summary="Готово",
     )
+
+
+def action_report() -> tuple[AnalysisReport, tuple[DocumentEvidenceBlock, ...]]:
+    deposit_clause = Clause(
+        id=uuid4(),
+        type=ClauseType.DEPOSIT,
+        title="Возврат депозита",
+        text="Депозит возвращается без указанного срока.",
+        span=ClauseSpan(block_start=30, block_end=30, page_start=1, page_end=1),
+        confidence=0.91,
+        extraction_method="rules",
+    )
+    termination_clause = Clause(
+        id=uuid4(),
+        type=ClauseType.TERMINATION,
+        title="Расторжение",
+        text="Арендодатель расторгает договор без уведомления.",
+        span=ClauseSpan(block_start=31, block_end=31, page_start=2, page_end=2),
+        confidence=0.87,
+        extraction_method="rules",
+    )
+    deposit_source = Citation(
+        source_id="civil-deposit",
+        source_title="Гражданский кодекс Республики Казахстан",
+        reference="Статья 552",
+        url="https://adilet.zan.kz/rus/docs/K990000409_",
+        excerpt="Официальный фрагмент о возврате имущества.",
+    )
+    termination_source = Citation(
+        source_id="civil-termination",
+        source_title="Гражданский кодекс Республики Казахстан",
+        reference="Статья 401",
+        url="https://adilet.zan.kz/rus/docs/K940001000_",
+        excerpt="Официальный фрагмент о расторжении договора.",
+    )
+    findings = [
+        Finding(
+            id=uuid4(),
+            severity=Severity.HIGH,
+            category=ClauseType.DEPOSIT,
+            title="Неясен срок возврата депозита",
+            explanation="Срок возврата не указан.",
+            action="Зафиксируйте срок возврата и основания удержания.",
+            landlord_question="Когда возвращается депозит?",
+            clause=deposit_clause,
+            citations=[deposit_source],
+            confidence=0.91,
+        ),
+        Finding(
+            id=uuid4(),
+            severity=Severity.ATTENTION,
+            category=ClauseType.TERMINATION,
+            title="Расторжение без уведомления",
+            explanation="Нет взаимного срока уведомления.",
+            action="Согласуйте взаимный письменный срок уведомления.",
+            landlord_question="Какой срок уведомления действует для сторон?",
+            clause=termination_clause,
+            citations=[termination_source],
+            confidence=0.87,
+        ),
+    ]
+    report = AnalysisReport(
+        id=uuid4(),
+        status=AnalysisStatus.COMPLETED,
+        language="mixed",
+        summary="Два пункта требуют изменений.",
+        findings=findings,
+    )
+    blocks = (
+        evidence(30, deposit_clause.text, page=1),
+        evidence(31, termination_clause.text, page=2),
+    )
+    return report, blocks
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["Как решить найденные проблемы?", "Бұл мәселелерді қалай өзгертуге болады?"],
+)
+def test_generic_action_question_reuses_grounded_findings(question: str) -> None:
+    report, blocks = action_report()
+
+    result = DocumentQuestionAnswerer(DeterministicQuestionProvider()).answer(
+        question,
+        blocks,
+        report,
+    )
+
+    assert result is not None
+    assert result.mode == "action"
+    assert result.finding_ids == tuple(item.id for item in report.findings)
+    assert "Зафиксируйте срок возврата" in result.answer
+    assert "Согласуйте взаимный письменный срок" in result.answer
+    assert {item.block.block_index for item in result.evidence} == {30, 31}
+    assert {item.source_id for item in result.citations} == {
+        "civil-deposit",
+        "civil-termination",
+    }
+
+
+def test_category_action_question_selects_only_termination() -> None:
+    report, blocks = action_report()
+
+    result = DocumentQuestionAnswerer(DeterministicQuestionProvider()).answer(
+        "Как исправить условие о расторжении?",
+        blocks,
+        report,
+    )
+
+    assert result is not None
+    assert result.finding_ids == (report.findings[1].id,)
+    assert "Согласуйте взаимный письменный срок" in result.answer
+    assert "возврата" not in result.answer.casefold()
+    assert [item.block.block_index for item in result.evidence] == [31]
+
+
+def test_action_question_without_findings_or_clause_evidence_is_refused() -> None:
+    answerer = DocumentQuestionAnswerer(DeterministicQuestionProvider())
+    report, _blocks = action_report()
+
+    assert answerer.answer("Что делать с проблемами?", BLOCKS, completed_report()) is None
+    assert answerer.answer("Что делать с проблемами?", BLOCKS, report) is None
 
 
 def test_answerer_builds_answer_from_retrieved_document_text() -> None:
