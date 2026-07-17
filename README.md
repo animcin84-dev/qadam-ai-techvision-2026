@@ -32,9 +32,10 @@ Capital, проблемная зона «Гражданская грамотно
   фрагмента договора или категоричное «незаконно» без прямого основания.
 - Асинхронный жизненный цикл `queued → extracting → analyzing → completed/failed`, приватный
   токен доступа и PostgreSQL persistence.
-- Grounded Q&A по тексту вновь загруженного договора: ответ содержит точный маскированный
-  фрагмент и страницу/блок; при недостаточной связи система отказывает. Правовые ссылки при этом
-  остаются отдельным слоем, а не подменяют ответ из договора.
+- Контекстные вопросы строятся только из найденных условий и рисков. Q&A имеет три проверяемых
+  режима: `document` возвращает маскированный фрагмент договора, `action` собирает следующий шаг
+  из уже найденных рисков и их доказательств, `unsupported` честно возвращает отказ без evidence
+  и citations. Правовые ссылки остаются отдельным слоем, а не подменяют текст договора.
 - Доступный адаптивный интерфейс: keyboard path, visible focus, 44 px targets, reduced motion,
   текстовые severity labels и mobile disclosure.
 - Полностью автономный demo без внешнего API-ключа; OpenAI-compatible structured adapter имеет
@@ -60,6 +61,12 @@ make up
 после загрузки спросите «В каком городе находится квартира?» и «Можно ли жить с кошкой?». Ответы
 должны показать фрагменты про Караганду и домашнюю кошку. Вопроса о парковочном месте в документе
 нет, поэтому на него ожидается отказ.
+
+Для RU/KZ-проверки загрузите
+[`demo/contracts/qadam-mixed-language-contract.pdf`](demo/contracts/qadam-mixed-language-contract.pdf),
+задайте «Какая арендная плата?» и получите фрагмент с `160 000`. Затем вопрос «Как решить
+найденные проблемы?» должен вернуть действия по депозиту и расторжению, привязанные к тем же
+находкам; это не готовый ответ из интерфейса.
 
 ```bash
 make demo-documents
@@ -118,13 +125,16 @@ pnpm --filter web exec playwright install chromium
 make e2e
 ```
 
-Текущий проверяемый набор: 143 backend tests, 23 frontend component/client tests, 20
-labelled legal-retrieval queries и три Playwright-сценария: Axe-аудит, полный пользовательский
-путь и Q&A по ранее не использованным фактам challenge-договора. Порог legal retrieval
+Текущий проверяемый набор: 163 backend tests, 25 frontend component/client tests, 20 labelled
+legal-retrieval queries и четыре Playwright-сценария: Axe-аудит, полный пользовательский путь,
+Q&A по challenge-договору и смешанный RU/KZ journey с фактами и действиями. Порог legal retrieval
 hit@5 — `≥0.90`; все 20 текущих запросов находят ожидаемый официальный фрагмент в top-5.
-Воспроизводимый [evaluation report](docs/evaluation-results.json) дополнительно измеряет три demo
-договора: micro-recall семейств клауз 0.9231, high-priority citation coverage 1.0 и отдельный
-in-process latency baseline. Он честно исключает HTTP, очередь, PostgreSQL и сеть.
+Воспроизводимый [evaluation report](docs/evaluation-results.json) измеряет три demo-договора:
+micro-recall семейств клауз 24/26 (`0.9231`), high-priority citation coverage `1.0` и отдельный
+in-process latency baseline. Дополнительный прозрачный synthetic Q&A set содержит 9 случаев:
+five evidence/excerpt/action/refusal/cross-language gates сейчас равны `1.0`. Это регрессионная
+точность данного fixture set, а не production legal accuracy. Отчёт честно исключает HTTP, очередь,
+PostgreSQL и сеть.
 
 ## Архитектура
 
@@ -196,6 +206,10 @@ OpenAPI доступен по `/docs` и `/openapi.json`.
 - [Verification report](docs/verification-report.md) — requirement-by-requirement доказательства и
   незакрытые внешние условия.
 
+Перед необратимой отправкой запустите `make final-submission-check`. Он намеренно не проходит,
+пока в `release/final-submission.json` не появятся реальные anonymised CustDev observations,
+имена и роли команды, public video/live URL и финальный pitch без внешних маркеров.
+
 До сдачи команда должна заменить только отмеченные `TEAM INPUT REQUIRED` поля: реальные
 интервью/CustDev, имена участников и demo/video URL. Код, тестовые метрики и источники уже
 воспроизводимы из публичного репозитория.
@@ -210,7 +224,7 @@ demo/contracts/  transparent synthetic sources and generated PDF/DOCX
 docs/            architecture, research, demo and alignment evidence
 pitch/           HTML/PDF pitch deck
 scripts/         deterministic artifact generators
-evaluation/      labelled retrieval fixtures
+evaluation/      labelled synthetic retrieval and document-Q&A fixtures
 ```
 
 ## Лицензирование

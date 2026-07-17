@@ -22,7 +22,7 @@
 | RU/KZ clause handling | language/extractor tests + mixed fixture | Доказано в рамках fixture set |
 | Риски, простое объяснение, следующий шаг | rule/orchestrator tests и report UI | Доказано |
 | Фрагмент договора и официальный источник | grounding tests, citation panel, Adilet links | Доказано |
-| Grounded Q&A по новому документу, exact excerpt и отказ вне evidence | retrieval/provider/API/frontend tests + challenge PDF E2E | Доказано в machine-readable rental scope |
+| Contextual Q&A: document/action/unsupported, exact excerpt и отказ вне evidence | retrieval/provider/API/frontend tests + challenge и mixed PDF E2E | Доказано в machine-readable rental scope |
 | Сообщение арендодателю | API/frontend/E2E tests | Доказано |
 | Privacy masking до provider | capture test с raw ИИН + Docker log scan | Доказано |
 | Persistence и приватный доступ | PostgreSQL schema/upsert tests, token hash/constant-time API tests | Доказано |
@@ -37,6 +37,7 @@
 | Retrieval hit@5 ≥0.90 | 1.0, 20/20 | Проходит на labelled RU queries |
 | High-priority citation coverage =1 | 1.0, 3/3 | Проходит |
 | Finding clause-evidence rate =1 | 1.0, 7/7 | Проходит |
+| Synthetic document Q&A | 9 cases: evidence 5/5, excerpts 5/5, actions 2/2, refusals 2/2, RU→KZ 1/1; 5 gates = 1.0 | Regression accuracy fixture set, не legal accuracy |
 | Deterministic in-process p95 <2000 ms | Точное значение в evaluation JSON, 15 samples | Проходит; не end-to-end latency |
 | Real-contract/lawyer-reviewed accuracy | Нет dataset/review | **Не доказано** |
 
@@ -48,19 +49,19 @@ Overall citation coverage 5/7 не является failure: два attention-в
 
 | Gate | Свежий результат | Вывод |
 |---|---:|---|
-| Backend tests | 143/143 | Проходит |
-| Frontend tests | 23/23 | Проходит |
-| Browser E2E | 3/3 | Проходит |
+| Backend tests | 163/163 | Проходит |
+| Frontend tests | 25/25 | Проходит |
+| Browser E2E | 4/4 | Проходит |
 | Accessibility | Axe: no serious/critical на landing и report | Проходит в заявленном scope |
 | Static quality | Ruff, strict mypy, ESLint, TypeScript | Проходит |
 | Production build | Next.js build | Проходит |
-| Release tooling | 16/16 standard-library tests, включая реальный ffmpeg render и network retry | Проходит |
+| Release tooling | 20/20 standard-library tests, включая ffmpeg render, network retry и final-submission validator | Проходит |
 | Release artifacts | 10/10: files, hashes, PDF pages и MP4 streams | Проходит |
-| Public URL gate | 4/4: repository, raw README, pitch и fallback MP4 | Проходит без авторизации |
+| Public URL gate | 4 endpoints: repository, raw README, pitch и fallback MP4 | Перепроверить после публикации текущего hardening commit |
 | CI configuration | 2 jobs, read-only permissions, 10 immutable action SHA | Проходит локальную validation; public run проверяется после push |
 | Dependency audit | pnpm production: no known vulnerabilities; pip-audit: no known vulnerabilities | Проходит на lockfiles 17 июля 2026 |
 | Containers | PostgreSQL/API/web healthy | Проходит |
-| Internal Markdown links | 32/32 | Проходит |
+| Internal Markdown links | `make docs-check` | Проходит после свежего прогона |
 | Secrets/logs | tracked credential scan + 80 строк Docker logs по 5 sensitive patterns | Проходит в выполненном scope |
 
 ## Submission artifacts
@@ -72,6 +73,7 @@ Overall citation coverage 5/7 не является failure: два attention-в
 | Demo script ≤3:00 | Тайминг 0:00–3:00 + checklist | Готово |
 | Silent fallback demo | 48.000 секунд, H.264 1920×1080, no audio, reproducible SHA-256 | Готово локально |
 | Jury/submission pack | Q&A, speaker notes и ordered runbook | Готово |
+| Final submission evidence gate | `make final-submission-check` | Намеренно блокирует внешние поля до реальных данных |
 | Публичный GitHub repository | visibility `PUBLIC`, default `main`; page и raw README HTTP 200 без токена | Готово; новый hardening commit проверяется после публикации |
 | Public demo video/live URL | URL отсутствует | **Не готово** |
 | Team names/roles | Данные не предоставлены | **Не готово** |
@@ -80,4 +82,5 @@ Overall citation coverage 5/7 не является failure: два attention-в
 
 Продуктовая и техническая часть MVP доказана в заявленном synthetic/curated scope. Полная
 готовность к отправке **не доказана**, пока команда не предоставит реальные CustDev-данные,
-team details и доступный demo URL. Публичный репозиторий опубликован и анонимно проверен.
+team details и доступный demo URL, затем не пройдёт `make final-submission-check` на финальном
+commit. Публичную ветку с текущим hardening нужно перепроверить после публикации.

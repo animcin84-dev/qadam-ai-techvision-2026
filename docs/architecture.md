@@ -25,7 +25,7 @@ Frontend и backend отделены стабильным JSON/OpenAPI конт�
 | Transport | `apps/api/src/qadam_api/api` | routes, DI, CORS, RFC 9457-style errors, private token |
 | Domain | `apps/api/src/qadam_api/domain.py` | Pydantic enums/models/invariants |
 | Documents | `documents/` | validation, PDF/DOCX parsing, OCR gate, language, privacy |
-| Analysis | `analysis/` | clause extraction, rules, legal grounding, document Q&A retrieval |
+| Analysis | `analysis/` | clause extraction, rules, legal grounding, contextual questions and document/action Q&A |
 | Legal | `legal/` | corpus loader, hybrid retriever, reranker |
 | Providers | `providers/` | deterministic embeddings/explanations, OpenAI-compatible adapter |
 | Persistence | `repositories/` | protocol, memory adapter, SQLAlchemy PostgreSQL adapter |
@@ -55,8 +55,8 @@ sequenceDiagram
   A-->>U: structured report
   U->>A: POST question + X-Analysis-Token
   A->>D: load private masked evidence
-  A->>A: retrieve blocks → validate grounded answer
-  A-->>U: answer + exact excerpts, or supported=false
+  A->>A: route document/action intent → validate evidence or findings
+  A-->>U: document/action answer + evidence, or unsupported without evidence/citations
 ```
 
 Сырые bytes не попадают в repository. `documents` хранит SHA-256 и `evidence_json` только с
@@ -74,7 +74,7 @@ masking. Полный evidence-массив не входит в polling respons
 | `findings` | severity/category/structured finding |
 | `legal_chunks` | подготовлено для persisted corpus/vector deployment |
 | `retrieval_logs` | подготовлено для offline evaluation/audit |
-| `questions` | маскированный вопрос и признак supported, без ответа/evidence payload |
+| `questions` | маскированный вопрос и режим `document`/`action`/`unsupported`, без ответа/evidence payload |
 | `feedback` | rating 1–5 и optional comment |
 
 Для online demo corpus/embeddings загружаются из версионированного JSON в память. Образ PostgreSQL
@@ -84,13 +84,16 @@ masking. Полный evidence-массив не входит в polling respons
 
 - При отсутствии LLM key deterministic provider формирует полный отчёт; demo не зависит от сети.
 - Timeout/schema/citation violation внешнего provider переключает на deterministic fallback.
-- Q&A provider не может сослаться на block ID вне retrieved allow-list или добавить
+- `document` Q&A provider не может сослаться на block ID вне retrieved allow-list или добавить
   неподтверждённое число; при сбое используется дословный маскированный фрагмент.
+- `action` Q&A выбирает только уже заземлённые findings, возвращает их точные IDs и clause evidence;
+  route не находит опоры — endpoint отвечает `unsupported` без evidence/citations.
 - Scan-like PDF возвращает recoverable `ocr_required`, не вызывает provider.
 - Неожиданное исключение background pipeline превращается в pollable `failed/internal_error`; путь и
   raw exception не возвращаются пользователю.
 - Docker healthchecks: PostgreSQL readiness → API `/healthz` → web root.
-- Playwright проверяет полный пользовательский путь с настоящим PDF и PostgreSQL.
+- Playwright проверяет четыре полных пути с настоящими synthetic PDF и PostgreSQL, включая RU-вопрос
+  к казахскому условию об аренде и action answer по уже найденным рискам.
 
 ## Известные production gaps
 

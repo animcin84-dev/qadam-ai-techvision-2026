@@ -6,7 +6,7 @@
 
 | Deliverable | Готовый артефакт | Проверка | Статус |
 |---|---|---|---|
-| Работающий MVP | `make up`, web `:3000`, API `:8000` | 3 healthy services + 2 Playwright E2E | Готово |
+| Работающий MVP | `make up`, web `:3000`, API `:8000` | 3 healthy services + 4 Playwright E2E | Готово |
 | Pitch PDF ≤12 слайдов | `pitch/QADAM_AI_Pitch_Deck.pdf` | 11 страниц, 16:9, tagged PDF | Готово |
 | Public repository + README | [animcin84-dev/qadam-ai-techvision-2026](https://github.com/animcin84-dev/qadam-ai-techvision-2026) | `PUBLIC`, `main`; repository и raw README доступны без авторизации | Готово |
 | Demo ≤3:00 или live URL | `docs/demo-script.md` + 48-секундный `release/QADAM_AI_fallback_demo.mp4` | локальный fallback проверен; публичная озвученная запись отсутствует | `TEAM INPUT REQUIRED` |
@@ -25,6 +25,9 @@
   CustDev или финальную озвученную запись.
 - [x] Внести public repo URL на слайд 11 и повторно выполнить `make pitch`.
 - [ ] Внести video/live URL на слайд 11 и повторно выполнить `make pitch`.
+- [ ] Заполнить `release/final-submission.json` только реальными данными и пройти
+  `python scripts/check_final_submission.py --intended-commit "$(git rev-parse HEAD)"` после
+  чистого финального commit.
 - [ ] Открыть финальные URL без авторизации и заполнить submission form до дедлайна.
 
 ## Свежий verification gate
@@ -47,26 +50,29 @@ git diff --check
 
 Зафиксированный результат 17 июля 2026:
 
-- 143/143 backend tests;
-- 23/23 frontend tests;
-- 16/16 release/security tooling tests, включая настоящий короткий ffmpeg render и network retry;
+- 163/163 backend tests;
+- 25/25 frontend tests;
+- 20/20 release/security tooling tests, включая настоящий короткий ffmpeg render, network retry и
+  final-submission validator;
 - Ruff, ESLint, strict mypy и TypeScript — без ошибок;
 - Next.js production build — успешен;
 - `pnpm audit --prod --audit-level moderate` и Python `pip-audit` — no known vulnerabilities;
 - 20/20 labelled retrieval queries находят ожидаемый source в top-5;
 - clause-family micro-recall 0.9231, high-priority citation coverage 1.0, grounded clause evidence
   1.0; точный in-process p95 за 15 запусков зафиксирован в `docs/evaluation-results.json`;
-- 3/3 Playwright tests — Axe-аудит, основной путь и Q&A по challenge-договору;
+- synthetic document Q&A: 9 cases, 5/5 evidence, 5/5 expected excerpts, 2/2 actions, 2/2 refusals
+  и 1/1 RU→KZ — все пять gates равны 1.0; это regression set, не legal accuracy;
+- 4/4 Playwright tests — Axe-аудит, основной путь, Q&A по challenge-договору и mixed RU/KZ journey;
 - PostgreSQL, API и web — `healthy`;
 - 10/10 release artifacts; fallback — 48.000 секунд, H.264 1920×1080, no audio;
-- 33/33 внутренних Markdown-ссылки существуют;
+- внутренние Markdown-ссылки проходят `make docs-check`;
 - credential-pattern scan и проверка 80 строк Docker logs не нашли ключей, ИИН, номера карты или
   access token.
 
 ## Контрольные SHA-256
 
 ```text
-0e35d4c539c372a9a75279696b6582855dae57a3e1d64c678c115333d0b46a47  pitch/QADAM_AI_Pitch_Deck.pdf
+ae502145138c38cb5f6d4ec9a5c57089575ad80b1def904e71d9808d8a65f55c  pitch/QADAM_AI_Pitch_Deck.pdf
 c79b7ead485644323b778555719214574dc9040092a79ada9db329b10b21f3e8  demo/contracts/qadam-risky-contract.pdf
 260cf13afe3215cc65de844b91679267712023a4b8111c933127a684093b7f81  docs/reference/Social-and-Human-Capital.pdf
 2f0762127119b9b1a9bcc3b3a40d13fd99bf5e1c6892563e47c46375ffc1e8e0  release/QADAM_AI_fallback_demo.mp4

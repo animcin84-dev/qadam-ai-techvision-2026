@@ -92,19 +92,27 @@ fallback при timeout, invalid schema или citation вне allow-list.
 Это разделяет генерацию текста и принятие safety-решения: provider не может расширить набор
 доказательств.
 
-## 7. Q&A по доказательствам договора
+## 7. Контекстные вопросы и Q&A по доказательствам договора
+
+После завершения анализа `question_suggestions` строятся только из извлечённых clause families и
+findings: сначала действия для самых приоритетных рисков, затем фактические вопросы о реально
+найденных условиях. Несуществующее в договоре изменение цены не попадает в подсказки.
 
 После masking исходные блоки дополнительно режутся на стабильные evidence-блоки с checksum и
 source location. Они сохраняются отдельно от публичного report JSON: polling отчёта не раскрывает
 полный текст, а question endpoint получает их только после проверки приватного токена.
 
-`DocumentEvidenceRetriever` ранжирует блоки по совпадению нормализованных RU/KZ слов, чисел,
-лёгких словоформ и символьных триграмм. Короткий заголовок может подтянуть соседнее условие, но
-блок ниже порога не становится доказательством. Ответ строится только из top evidence; optional
-OpenAI-compatible provider получает только эти маскированные фрагменты и обязан вернуть разрешённые
-block IDs. Невалидный ID, неподтверждённое число, timeout или ошибка schema включают
-детерминированный ответ из самого фрагмента. Если evidence не найдено, endpoint возвращает
-`supported=false`.
+`DocumentQuestionAnswerer` разделяет три режима. В `document` `DocumentEvidenceRetriever` ранжирует
+блоки по совпадению нормализованных RU/KZ concept groups, чисел, лёгких словоформ и символьных
+триграмм. Короткий заголовок может подтянуть соседнее условие, но блок ниже порога не становится
+доказательством. Optional OpenAI-compatible provider получает только эти маскированные фрагменты и
+обязан вернуть разрешённые block IDs. Невалидный ID, неподтверждённое число, timeout или ошибка
+schema включают детерминированный ответ из самого фрагмента.
+
+В `action` route выбирает только findings из completed report, возвращает их точные IDs, action и
+связанный clause evidence; API присоединяет только уже существующие citations этих findings. В
+`unsupported` route не нашёл подходящего contract evidence или finding: он возвращает пустые
+evidence/citations, а не догадку.
 
 Document evidence и legal citations — разные контуры. Первый отвечает, что написано в договоре;
 второй появляется только когда найденная clause family действительно связана с finding и нормой
@@ -119,8 +127,10 @@ Document evidence и legal citations — разные контуры. Первы
 | Grounding | fabricated/irrelevant/missing evidence rejection |
 | Privacy | raw IIN absent from provider contexts |
 | Provider | schema, allow-list, timeout fallback |
-| E2E | два real synthetic PDF: полный report journey и Q&A по новым фактам challenge-договора |
+| Document Q&A | 9 transparent synthetic cases; evidence, expected excerpt, action finding, refusal and RU→KZ gates = 1.0 |
+| E2E | 4 browser journeys: Axe, report/negotiation, challenge facts and mixed RU/KZ fact + action |
 
 Не покрыто как готовая production capability: OCR, broad Kazakh evaluation set, learned
-cross-encoder, automated legal updates и lawyer-reviewed precision/recall on real contracts. Эти
-пункты должны быть следующими экспериментами, а не скрытыми обещаниями.
+cross-encoder, automated legal updates и lawyer-reviewed precision/recall on real contracts. Q&A
+figures above are synthetic regression accuracy, not a claim of legal correctness. Эти пункты
+должны быть следующими экспериментами, а не скрытыми обещаниями.

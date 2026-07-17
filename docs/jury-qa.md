@@ -76,8 +76,10 @@ QADAM ограничивает пространство ответа. Идент
 
 Provider получает masked evidence и должен вернуть structured schema. Для findings отдельный gate
 проверяет source ID, категорию нормы, фрагмент договора и запрет категоричного «незаконно» без
-прямого основания. Для вопроса сначала выбираются блоки договора, затем проверяются разрешённые
-block IDs и все числа ответа. Вопрос без релевантного блока получает отказ.
+прямого основания. Для Q&A router разделяет `document`, `action` и `unsupported`: первый режим
+проверяет разрешённые block IDs и все числа ответа, второй возвращает только существующие findings
+и их clause evidence, третий не содержит evidence/citations. Вопрос без релевантной опоры получает
+отказ.
 
 **Доказательство:** grounding tests и [архитектура](architecture.md).
 
@@ -106,18 +108,20 @@ hash. Автоматической retention job пока нет — это яв
 ### Это рабочий продукт или презентационный mock?
 
 Это работающий локальный MVP: Next.js, FastAPI, PostgreSQL, настоящий upload PDF/DOCX, асинхронный
-analysis lifecycle и браузерный путь. Он запускается `make up`; основной E2E использует
-синтетические PDF, а не подставленный JSON screenshot. Второй E2E загружает отдельный
-challenge-договор и реально спрашивает о Караганде и разрешённой кошке — эти ответы не являются
-заранее записанным UI-текстом.
+analysis lifecycle и браузерный путь. Он запускается `make up`; E2E использует synthetic PDF, а
+не подставленный JSON screenshot. Отдельные journeys реально спрашивают о Караганде и разрешённой
+кошке, а также задают русский вопрос к казахскому условию с `160 000` и получают action по
+найденным рискам — эти ответы не являются заранее записанным UI-текстом.
 
 ### Какие метрики уже воспроизводимы?
 
-- 143 backend и 23 frontend теста;
+- 163 backend и 25 frontend тестов;
 - 20/20 labelled retrieval queries находят ожидаемый официальный фрагмент в top-5;
 - micro-recall семейств клауз — 0.9231;
 - high-priority citation coverage — 1.0;
-- три Playwright-теста: Axe-аудит, основной journey и Q&A по challenge-договору.
+- 9 synthetic Q&A cases: evidence 5/5, excerpts 5/5, actions 2/2, refusals 2/2, RU→KZ 1/1;
+  five gates равны 1.0 только в regression fixture scope;
+- четыре Playwright-теста: Axe-аудит, основной journey, challenge Q&A и mixed RU/KZ journey.
 
 Команда может повторить их через `pnpm verify`, `make evaluate` и `make e2e`.
 [Evaluation JSON](evaluation-results.json) честно отделяет in-process latency от HTTP, PostgreSQL и

@@ -322,7 +322,7 @@
           <div class="gate-list">
             <div class="gate"><span class="check">✓</span><div><h3>Только retrieved source ID</h3><p class="small muted">Выдуманная citation отклоняется.</p></div></div>
             <div class="gate"><span class="check">✓</span><div><h3>High severity требует норму</h3><p class="small muted">Иначе приоритет понижается.</p></div></div>
-            <div class="gate"><span class="check">✓</span><div><h3>Вопрос вне отчёта — отказ</h3><p class="small muted">Q&A не превращается в общий legal chatbot.</p></div></div>
+            <div class="gate"><span class="check">✓</span><div><h3>Три режима Q&A</h3><p class="small muted">Document — фрагмент; action — finding; unsupported — отказ без evidence.</p></div></div>
             <div class="gate"><span class="check">✓</span><div><h3>Скан без текста — ocr_required</h3><p class="small muted">Никакого анализа пустого изображения.</p></div></div>
           </div>
           <div class="privacy-box">
@@ -339,13 +339,13 @@
         <div class="eyebrow">Техническая валидация и итерации</div>
         <h2 style="margin-top: 15px">Проверяем не обещание, а воспроизводимый путь.</h2>
         <div class="proof-grid">
-          <div class="card proof"><div class="number">120</div><h3 style="margin-top:14px">backend tests</h3><p class="small muted" style="margin-top:8px">rules, privacy, grounding, API, persistence</p></div>
-          <div class="card proof"><div class="number">22</div><h3 style="margin-top:14px">frontend tests</h3><p class="small muted" style="margin-top:8px">upload, report, questions, negotiation</p></div>
-          <div class="card proof"><div class="number">20/20</div><h3 style="margin-top:14px">retrieval hit@5</h3><p class="small muted" style="margin-top:8px">gate ≥ 0.90 на labelled RU queries</p></div>
-          <div class="card proof"><div class="number">1</div><h3 style="margin-top:14px">real E2E journey</h3><p class="small muted" style="margin-top:8px">Docker + PostgreSQL + synthetic PDF</p></div>
+          <div class="card proof"><div class="number">163</div><h3 style="margin-top:14px">backend tests</h3><p class="small muted" style="margin-top:8px">rules, privacy, grounding, API, persistence</p></div>
+          <div class="card proof"><div class="number">25</div><h3 style="margin-top:14px">frontend tests</h3><p class="small muted" style="margin-top:8px">upload, report, questions, negotiation</p></div>
+          <div class="card proof"><div class="number">5×1.0</div><h3 style="margin-top:14px">Q&A gates</h3><p class="small muted" style="margin-top:8px">9 synthetic cases: fact, action, refusal, RU→KZ</p></div>
+          <div class="card proof"><div class="number">4</div><h3 style="margin-top:14px">browser E2E</h3><p class="small muted" style="margin-top:8px">Axe, report, challenge и mixed RU/KZ</p></div>
         </div>
         <div class="commit-line">parser → privacy → RAG → grounding → API → UI → async PostgreSQL → Docker E2E</div>
-        <p class="small muted" style="margin-top:14px">Strict mypy · Ruff · ESLint · TypeScript · production builds · deterministic demo artifacts</p>
+        <p class="small muted" style="margin-top:14px">20/20 retrieval hit@5 · 24/26 clause families · Q&A 1.0 — synthetic regression, не legal accuracy</p>
         <div class="brand"><span class="brand-mark">Q</span> QADAM AI</div><div class="slide-no">09 / 11</div>
       </section>
 
@@ -387,6 +387,8 @@
             <p class="small">Команда: имена и роли<br />Demo: VIDEO_OR_LIVE_URL<br />CustDev: реальные выводы</p>
             <div class="rule" style="margin:22px 0"></div>
             <a href="https://github.com/animcin84-dev/qadam-ai-techvision-2026" style="color:#00685f; font-size:12px; line-height:1.35; text-decoration:none">github.com/animcin84-dev/<br />qadam-ai-techvision-2026</a>
+            <p class="small muted" style="margin-top:12px">Technical backup · silent · не финальный narrated demo</p>
+            <a href="https://raw.githubusercontent.com/animcin84-dev/qadam-ai-techvision-2026/main/release/QADAM_AI_fallback_demo.mp4" style="color:#00685f; font-size:11px; line-height:1.35; text-decoration:none">raw fallback MP4</a>
           </aside>
         </div>
         <div class="brand"><span class="brand-mark">Q</span> QADAM AI</div><div class="slide-no">11 / 11</div>
