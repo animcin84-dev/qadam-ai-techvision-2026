@@ -79,6 +79,44 @@ def test_ranks_labelled_rental_facts(question: str, expected_index: int) -> None
     assert matches[0].block.block_index == expected_index
 
 
+@pytest.mark.parametrize(
+    ("question", "blocks", "expected_index"),
+    [
+        ("Какая арендная плата?", (BLOCKS[7],), 7),
+        ("Жалдау ақысы қанша?", (BLOCKS[2],), 2),
+        ("Үй иесі қашан кіре алады?", (BLOCKS[6],), 6),
+        ("Какой депозит?", (evidence(20, "Кепіл сомасы 100 000 теңге."),), 20),
+        ("Какой срок договора?", (evidence(21, "Шарт мерзімі 11 ай."),), 21),
+        (
+            "Какой срок уведомления о расторжении?",
+            (evidence(22, "Шартты бұзу үшін 30 күн бұрын хабарлау керек."),),
+            22,
+        ),
+        (
+            "Кто оплачивает коммунальные услуги?",
+            (evidence(23, "Су мен жарықты жалға алушы төлейді."),),
+            23,
+        ),
+        ("Кто оплачивает ремонт?", (evidence(24, "Жөндеуді жалға беруші төлейді."),), 24),
+        ("Можно ли жить с кошкой?", (evidence(25, "Пәтерде мысықпен тұруға болады."),), 25),
+        ("Какой адрес объекта?", (evidence(26, "Нысанның мекенжайы: Алматы қаласы."),), 26),
+    ],
+)
+def test_retrieves_contract_facts_across_russian_and_kazakh(
+    question: str,
+    blocks: tuple[DocumentEvidenceBlock, ...],
+    expected_index: int,
+) -> None:
+    matches = rank_document_evidence(question, blocks)
+
+    assert matches
+    assert matches[0].block.block_index == expected_index
+
+
+def test_cross_language_expansion_does_not_invent_parking() -> None:
+    assert rank_document_evidence("Есть ли парковочное место?", BLOCKS) == ()
+
+
 def test_rejects_unrelated_question() -> None:
     assert rank_document_evidence("Какие акции купить завтра?", BLOCKS) == ()
 
@@ -132,7 +170,11 @@ def test_resilient_provider_rejects_unknown_evidence_and_falls_back() -> None:
         )
     )
 
-    result = answerer.answer("Сколько стоит аренда?", BLOCKS, completed_report())
+    result = answerer.answer(
+        "Сколько составляет ежемесячная плата?",
+        BLOCKS,
+        completed_report(),
+    )
 
     assert result is not None
     assert "214 000" in result.answer
