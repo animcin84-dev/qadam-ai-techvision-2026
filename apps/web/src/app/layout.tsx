@@ -26,7 +26,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ru">
+    <html data-scroll-behavior="smooth" lang="ru">
       <body className={`${sans.variable} ${serif.variable}`}>
         <a className="skip-link" href="#main-content">
           Перейти к содержанию

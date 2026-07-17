@@ -1,4 +1,4 @@
-.PHONY: install test lint typecheck build dev verify
+.PHONY: install test lint typecheck build dev verify demo-documents seed-corpus e2e up down logs
 
 install:
 	pnpm install
@@ -21,3 +21,21 @@ dev:
 
 verify:
 	pnpm verify
+
+demo-documents:
+	cd apps/api && uv run python ../../scripts/create_demo_documents.py
+
+seed-corpus:
+	cd apps/api && uv run python ../../scripts/seed_legal_corpus.py
+
+e2e: demo-documents
+	pnpm --filter web exec playwright test
+
+up: demo-documents
+	docker compose up -d --build
+
+down:
+	docker compose down
+
+logs:
+	docker compose logs --no-color --tail=200

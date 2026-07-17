@@ -43,7 +43,7 @@ export function AnalysisScreen({ analysisId }: { analysisId: string }) {
       }
     }
 
-    void load();
+    timer = setTimeout(load, 300);
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);

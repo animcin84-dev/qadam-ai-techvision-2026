@@ -1,0 +1,11 @@
+.git
+.worktrees
+**/.venv
+**/node_modules
+**/.next
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/__pycache__
+apps/web/test-results
+pitch/*.pdf
