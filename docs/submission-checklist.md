@@ -8,7 +8,7 @@
 |---|---|---|---|
 | Работающий MVP | `make up`, web `:3000`, API `:8000` | 3 healthy services + 2 Playwright E2E | Готово |
 | Pitch PDF ≤12 слайдов | `pitch/QADAM_AI_Pitch_Deck.pdf` | 11 страниц, 16:9, tagged PDF | Готово |
-| Public repository + README | [animcin84-dev/qadam-ai-techvision-2026](https://github.com/animcin84-dev/qadam-ai-techvision-2026) | `PUBLIC`, `origin` настроен; final HEAD ожидает push | В процессе |
+| Public repository + README | [animcin84-dev/qadam-ai-techvision-2026](https://github.com/animcin84-dev/qadam-ai-techvision-2026) | `PUBLIC`, `main`; repository и raw README доступны без авторизации | Готово |
 | Demo ≤3:00 или live URL | `docs/demo-script.md` + checklist | сценарий ровно 3:00, запись отсутствует | `TEAM INPUT REQUIRED` |
 
 ## Финальные поля команды

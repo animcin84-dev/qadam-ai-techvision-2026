@@ -21,7 +21,7 @@ job-to-be-done — за 3–5 минут превратить уже получ�
 |---|---|---|
 | Работающий интерактивный MVP, не Figma | Next.js + FastAPI + PostgreSQL; `make up` | Проверено Docker healthchecks и Playwright |
 | Pitch deck PDF до 12 слайдов | `pitch/QADAM_AI_Pitch_Deck.pdf`, 11 слайдов | Генерируемый артефакт |
-| Публичный repository + README | [animcin84-dev/qadam-ai-techvision-2026](https://github.com/animcin84-dev/qadam-ai-techvision-2026) и корневой `README.md` | Public repository создан; финальный HEAD публикуется после gate |
+| Публичный repository + README | [animcin84-dev/qadam-ai-techvision-2026](https://github.com/animcin84-dev/qadam-ai-techvision-2026) и корневой `README.md` | `PUBLIC`, default branch `main`, repository и raw README возвращают HTTP 200 |
 | Demo до 3 минут или live URL | `docs/demo-script.md`, recording checklist, live Docker path | Видео/URL — `TEAM INPUT REQUIRED` |
 | Дедлайн 21 июля 2026, 23:59 | Submission checklist | Ответственность команды |
 
