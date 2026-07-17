@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from qadam_api.analysis.clause_extractor import extract_clauses
 from qadam_api.analysis.grounding import validate_grounded_finding
+from qadam_api.analysis.question_suggestions import build_question_suggestions
 from qadam_api.analysis.rules import evaluate_rules
 from qadam_api.documents.evidence import build_document_evidence
 from qadam_api.documents.language import detect_language
@@ -143,6 +144,11 @@ class AnalysisOrchestrator:
             summary=summary,
             findings=findings,
             missing_terms=missing_terms,
+            question_suggestions=build_question_suggestions(
+                clauses=list(clauses),
+                findings=findings,
+                language=language,
+            ),
         )
         emit(PipelineStage.COMPLETED)
         return AnalysisOutcome(report=report, evidence=evidence)

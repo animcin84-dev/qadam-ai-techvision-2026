@@ -68,6 +68,7 @@ def test_polling_response_does_not_expose_private_document_evidence(
 
     assert response.status_code == 200
     assert "evidence" not in response.json()
+    assert response.json()["question_suggestions"] == ["Как изменить условие о депозите?"]
     assert "Караганда" not in response.text
 
 

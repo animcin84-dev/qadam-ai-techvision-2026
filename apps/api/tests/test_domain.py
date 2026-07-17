@@ -107,6 +107,7 @@ def test_report_calculates_severity_counts_from_findings() -> None:
     )
 
     assert report.severity_counts == {"high": 1, "attention": 2, "info": 0}
+    assert report.question_suggestions == []
 
 
 def test_analysis_status_rejects_unknown_value() -> None:

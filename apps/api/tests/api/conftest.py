@@ -79,6 +79,7 @@ class StubOrchestrator:
                 summary="Найден один пункт высокого приоритета.",
                 findings=[finding],
                 missing_terms=[ClauseType.UTILITIES],
+                question_suggestions=["Как изменить условие о депозите?"],
             ),
             evidence=(
                 DocumentEvidenceBlock(
