@@ -72,7 +72,7 @@ git diff --check
 ## Контрольные SHA-256
 
 ```text
-ae502145138c38cb5f6d4ec9a5c57089575ad80b1def904e71d9808d8a65f55c  pitch/QADAM_AI_Pitch_Deck.pdf
+23e4c34e5c203cf0dc48cd6704c67290714f484601ef541b3429a8b98ebb5545  pitch/QADAM_AI_Pitch_Deck.pdf
 c79b7ead485644323b778555719214574dc9040092a79ada9db329b10b21f3e8  demo/contracts/qadam-risky-contract.pdf
 260cf13afe3215cc65de844b91679267712023a4b8111c933127a684093b7f81  docs/reference/Social-and-Human-Capital.pdf
 2f0762127119b9b1a9bcc3b3a40d13fd99bf5e1c6892563e47c46375ffc1e8e0  release/QADAM_AI_fallback_demo.mp4
