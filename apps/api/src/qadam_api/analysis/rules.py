@@ -75,6 +75,22 @@ def evaluate_rules(clauses: list[Clause]) -> list[RuleMatch]:
             )
         )
 
+    if ClauseType.TERM not in by_type:
+        matches.append(
+            _match(
+                rule_id="lease_term_missing",
+                severity=Severity.ATTENTION,
+                category=ClauseType.TERM,
+                title="Не найден срок договора",
+                reason="В извлечённых пунктах не указан срок найма или режим бессрочного договора.",
+                action="Укажите дату начала, дату окончания и порядок продления.",
+                landlord_question="На какой срок заключается договор и как он продлевается?",
+                legal_query="срок договора имущественного найма неопределенный срок",
+                clause=None,
+                confidence=0.8,
+            )
+        )
+
     if ClauseType.UTILITIES not in by_type:
         matches.append(
             _match(
