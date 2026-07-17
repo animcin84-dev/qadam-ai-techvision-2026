@@ -21,7 +21,7 @@
       "expected_clause_types": 11,
       "file": "qadam-balanced-contract.pdf",
       "findings": 0,
-      "latency_median_ms": 9.27,
+      "latency_median_ms": 8.67,
       "recovered_clause_types": 9,
       "status": "completed"
     },
@@ -30,7 +30,7 @@
       "expected_clause_types": 10,
       "file": "qadam-risky-contract.pdf",
       "findings": 5,
-      "latency_median_ms": 17.0,
+      "latency_median_ms": 17.49,
       "recovered_clause_types": 10,
       "status": "completed"
     },
@@ -39,7 +39,7 @@
       "expected_clause_types": 5,
       "file": "qadam-mixed-language-contract.pdf",
       "findings": 2,
-      "latency_median_ms": 10.72,
+      "latency_median_ms": 9.51,
       "recovered_clause_types": 5,
       "status": "completed"
     }
@@ -63,8 +63,8 @@
     "high_priority_findings_with_citations": 3
   },
   "latency": {
-    "median_ms": 10.83,
-    "p95_ms": 17.82,
+    "median_ms": 9.66,
+    "p95_ms": 19.86,
     "samples": 15
   },
   "retrieval": {

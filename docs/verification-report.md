@@ -65,12 +65,12 @@ Overall citation coverage 5/7 не является failure: два attention-в
 | README + setup/architecture/safety | Есть, команды проверены | Готово |
 | Pitch PDF ≤12 | 11 страниц, 16:9, визуально проверен | Готово локально |
 | Demo script ≤3:00 | Тайминг 0:00–3:00 + checklist | Готово |
-| Публичный GitHub repository | `origin` отсутствует | **Не готово** |
+| Публичный GitHub repository | URL создан с visibility `PUBLIC`; `origin` настроен | Final HEAD ожидает push |
 | Public demo video/live URL | URL отсутствует | **Не готово** |
 | Team names/roles | Данные не предоставлены | **Не готово** |
 
 ## Итог
 
 Продуктовая и техническая часть MVP доказана в заявленном synthetic/curated scope. Полная
-готовность к отправке **не доказана**, пока команда не предоставит реальные CustDev-данные и
-team details, не подтвердит public repository target и не опубликует доступный demo URL.
+готовность к отправке **не доказана**, пока final HEAD не опубликован и анонимно проверен, а
+команда не предоставит реальные CustDev-данные, team details и доступный demo URL.

@@ -8,12 +8,12 @@
 |---|---|---|---|
 | Работающий MVP | `make up`, web `:3000`, API `:8000` | 3 healthy services + 2 Playwright E2E | Готово |
 | Pitch PDF ≤12 слайдов | `pitch/QADAM_AI_Pitch_Deck.pdf` | 11 страниц, 16:9, tagged PDF | Готово |
-| Public repository + README | корневой `README.md` | GitHub auth готов, remote ещё не создан | `TEAM INPUT REQUIRED` |
+| Public repository + README | [animcin84-dev/qadam-ai-techvision-2026](https://github.com/animcin84-dev/qadam-ai-techvision-2026) | `PUBLIC`, `origin` настроен; final HEAD ожидает push | В процессе |
 | Demo ≤3:00 или live URL | `docs/demo-script.md` + checklist | сценарий ровно 3:00, запись отсутствует | `TEAM INPUT REQUIRED` |
 
 ## Финальные поля команды
 
-- [ ] Подтвердить название public repository; предлагаемое:
+- [x] Создать подтверждённый public repository:
   `animcin84-dev/qadam-ai-techvision-2026`.
 - [ ] Добавить имена и роли участников на слайд 11.
 - [ ] Провести 3–5 интервью по `docs/research/interview-guide.md`; минимум 2–3 разговора требует
@@ -21,7 +21,8 @@
 - [ ] Внести обезличенные факты в `docs/research/evidence-matrix.csv` и заменить research block на
   слайде 3 без вымышленных цитат/процентов.
 - [ ] Записать demo по `docs/demo-script.md`, проверить `≤03:00` и доступ в приватном окне.
-- [ ] Внести public repo URL и video/live URL на слайд 11, повторно выполнить `make pitch`.
+- [x] Внести public repo URL на слайд 11 и повторно выполнить `make pitch`.
+- [ ] Внести video/live URL на слайд 11 и повторно выполнить `make pitch`.
 - [ ] Открыть финальные URL без авторизации и заполнить submission form до дедлайна.
 
 ## Свежий verification gate
@@ -55,7 +56,7 @@ git diff --check
 ## Контрольные SHA-256
 
 ```text
-abb26f8cfac670263a106827017d5f4d9b1b33a323755c472826386f3584ca48  pitch/QADAM_AI_Pitch_Deck.pdf
+df78a8cd392cfe6812c9514c3460ff114d20c51ff82b983cf8caa771cc79cc03  pitch/QADAM_AI_Pitch_Deck.pdf
 c79b7ead485644323b778555719214574dc9040092a79ada9db329b10b21f3e8  demo/contracts/qadam-risky-contract.pdf
 260cf13afe3215cc65de844b91679267712023a4b8111c933127a684093b7f81  docs/reference/Social-and-Human-Capital.pdf
 ```
