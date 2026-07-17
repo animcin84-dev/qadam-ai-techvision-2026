@@ -15,13 +15,43 @@
     "runs_per_document": 5,
     "synthetic": true
   },
+  "document_question_answering": {
+    "action_finding_accuracy": 1.0,
+    "action_findings": {
+      "correct": 2,
+      "total": 2
+    },
+    "cases": 9,
+    "cross_language": {
+      "correct": 1,
+      "total": 1
+    },
+    "cross_language_accuracy": 1.0,
+    "dataset": "qadam-synthetic-document-qa-v1",
+    "expected_excerpt": {
+      "correct": 5,
+      "total": 5
+    },
+    "expected_excerpt_accuracy": 1.0,
+    "refusal_accuracy": 1.0,
+    "refusals": {
+      "correct": 2,
+      "total": 2
+    },
+    "supported_evidence": {
+      "correct": 5,
+      "total": 5
+    },
+    "supported_evidence_accuracy": 1.0,
+    "synthetic": true
+  },
   "documents": [
     {
       "clause_recall": 0.8182,
       "expected_clause_types": 11,
       "file": "qadam-balanced-contract.pdf",
       "findings": 0,
-      "latency_median_ms": 9.32,
+      "latency_median_ms": 9.0,
       "recovered_clause_types": 9,
       "status": "completed"
     },
@@ -30,7 +60,7 @@
       "expected_clause_types": 10,
       "file": "qadam-risky-contract.pdf",
       "findings": 5,
-      "latency_median_ms": 15.58,
+      "latency_median_ms": 15.86,
       "recovered_clause_types": 10,
       "status": "completed"
     },
@@ -39,7 +69,7 @@
       "expected_clause_types": 5,
       "file": "qadam-mixed-language-contract.pdf",
       "findings": 2,
-      "latency_median_ms": 9.64,
+      "latency_median_ms": 9.74,
       "recovered_clause_types": 5,
       "status": "completed"
     }
@@ -47,6 +77,11 @@
   "gates": {
     "all_documents_completed": true,
     "clause_micro_recall_at_least_0_90": true,
+    "document_qa_action_finding_accuracy_equals_1": true,
+    "document_qa_cross_language_accuracy_equals_1": true,
+    "document_qa_expected_excerpt_accuracy_equals_1": true,
+    "document_qa_refusal_accuracy_equals_1": true,
+    "document_qa_supported_evidence_accuracy_equals_1": true,
     "grounded_clause_rate_equals_1": true,
     "high_priority_citation_coverage_equals_1": true,
     "pipeline_p95_below_2000_ms": true,
@@ -63,8 +98,8 @@
     "high_priority_findings_with_citations": 3
   },
   "latency": {
-    "median_ms": 9.78,
-    "p95_ms": 16.62,
+    "median_ms": 9.85,
+    "p95_ms": 16.07,
     "samples": 15
   },
   "retrieval": {

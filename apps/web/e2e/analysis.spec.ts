@@ -68,3 +68,30 @@ test("answers non-catalogue questions from a previously unseen contract", async 
   await page.getByRole("button", { name: "Получить ответ" }).click();
   await expect(page.getByText(/домашней кошкой/).last()).toBeVisible();
 });
+
+test("answers mixed-language facts and grounded actions", async ({ page }) => {
+  await page.goto("/");
+  const mixedPdf = path.resolve(
+    process.cwd(),
+    "../../demo/contracts/qadam-mixed-language-contract.pdf",
+  );
+  await page.getByLabel("Выберите договор").setInputFiles(mixedPdf);
+  await page.getByRole("checkbox", { name: /согласен на обработку/i }).check();
+  await page.getByRole("button", { name: "Проверить договор" }).click();
+
+  await expect(page.getByRole("heading", { name: "Что проверить до подписания" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page.getByRole("button", { name: "Какая ежемесячная плата?" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /повысить|изменить цену/i })).toHaveCount(0);
+
+  await page.getByLabel("Вопрос по договору").fill("Какая арендная плата?");
+  await page.getByRole("button", { name: "Получить ответ" }).click();
+  await expect(page.getByText("Ответ подтверждён текстом договора")).toBeVisible();
+  await expect(page.getByText(/160 000/).last()).toBeVisible();
+
+  await page.getByLabel("Вопрос по договору").fill("Как решить найденные проблемы?");
+  await page.getByRole("button", { name: "Получить ответ" }).click();
+  await expect(page.getByText("Действия основаны на найденных пунктах")).toBeVisible();
+  await expect(page.getByText(/письменный срок уведомления/i).last()).toBeVisible();
+});
