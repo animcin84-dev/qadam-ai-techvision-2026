@@ -159,7 +159,8 @@ OpenAPI доступен по `/docs` и `/openapi.json`.
 
 - [Research evidence pack](docs/research/README.md) — guide, consent и матрица без выдуманных
   интервью.
-- [Pitch deck](pitch/QADAM_AI_Pitch_Deck.pdf) — будет отрендерен из HTML и ограничен 11 слайдами.
+- [Pitch deck](pitch/QADAM_AI_Pitch_Deck.pdf) — 11 слайдов, воспроизводимо отрендеренных из
+  [`QADAM_AI_Pitch_Deck.html`](pitch/QADAM_AI_Pitch_Deck.html).
 - [Трёхминутный demo script](docs/demo-script.md).
 - [Demo reliability checklist](docs/demo-recording-checklist.md).
 

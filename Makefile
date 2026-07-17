@@ -1,4 +1,4 @@
-.PHONY: install test lint typecheck build dev verify demo-documents seed-corpus e2e up down logs
+.PHONY: install test lint typecheck build dev verify docs-check demo-documents seed-corpus e2e screenshots pitch up down logs
 
 install:
 	pnpm install
@@ -22,6 +22,9 @@ dev:
 verify:
 	pnpm verify
 
+docs-check:
+	python scripts/check_markdown_links.py
+
 demo-documents:
 	cd apps/api && uv run python ../../scripts/create_demo_documents.py
 
@@ -30,6 +33,12 @@ seed-corpus:
 
 e2e: demo-documents
 	pnpm --filter web exec playwright test
+
+screenshots: demo-documents
+	pnpm --filter web exec node scripts/capture-demo-screenshots.mjs
+
+pitch:
+	pnpm --filter web exec node scripts/render-pitch.mjs
 
 up: demo-documents
 	docker compose up -d --build
