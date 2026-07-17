@@ -169,6 +169,11 @@ OpenAPI доступен по `/docs` и `/openapi.json`.
   [`QADAM_AI_Pitch_Deck.html`](pitch/QADAM_AI_Pitch_Deck.html).
 - [Трёхминутный demo script](docs/demo-script.md).
 - [Demo reliability checklist](docs/demo-recording-checklist.md).
+- [Fallback technical walkthrough](release/QADAM_AI_fallback_demo.mp4) — 48-секундный silent MP4,
+  воспроизводимый командой `make fallback-demo`; это резерв, а не замена командной озвученной записи.
+- [Jury Q&A](docs/jury-qa.md) и [speaker notes](docs/pitch-speaker-notes.md) — ответы с
+  доказательствами и честными границами.
+- [Submission runbook](docs/submission-runbook.md) — порядок release gates, проверки URL и fallback.
 - [Submission checklist](docs/submission-checklist.md) — готовые артефакты, verification gate и
   оставшиеся командные поля без приукрашивания.
 - [Verification report](docs/verification-report.md) — requirement-by-requirement доказательства и

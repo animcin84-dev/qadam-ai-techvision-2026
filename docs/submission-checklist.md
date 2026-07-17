@@ -9,7 +9,7 @@
 | Работающий MVP | `make up`, web `:3000`, API `:8000` | 3 healthy services + 2 Playwright E2E | Готово |
 | Pitch PDF ≤12 слайдов | `pitch/QADAM_AI_Pitch_Deck.pdf` | 11 страниц, 16:9, tagged PDF | Готово |
 | Public repository + README | [animcin84-dev/qadam-ai-techvision-2026](https://github.com/animcin84-dev/qadam-ai-techvision-2026) | `PUBLIC`, `main`; repository и raw README доступны без авторизации | Готово |
-| Demo ≤3:00 или live URL | `docs/demo-script.md` + checklist | сценарий ровно 3:00, запись отсутствует | `TEAM INPUT REQUIRED` |
+| Demo ≤3:00 или live URL | `docs/demo-script.md` + 48-секундный `release/QADAM_AI_fallback_demo.mp4` | локальный fallback проверен; публичная озвученная запись отсутствует | `TEAM INPUT REQUIRED` |
 
 ## Финальные поля команды
 
@@ -21,6 +21,8 @@
 - [ ] Внести обезличенные факты в `docs/research/evidence-matrix.csv` и заменить research block на
   слайде 3 без вымышленных цитат/процентов.
 - [ ] Записать demo по `docs/demo-script.md`, проверить `≤03:00` и доступ в приватном окне.
+- [x] Сгенерировать и проверить silent fallback через `make fallback-demo`; не выдавать его за
+  CustDev или финальную озвученную запись.
 - [x] Внести public repo URL на слайд 11 и повторно выполнить `make pitch`.
 - [ ] Внести video/live URL на слайд 11 и повторно выполнить `make pitch`.
 - [ ] Открыть финальные URL без авторизации и заполнить submission form до дедлайна.
@@ -29,9 +31,13 @@
 
 ```bash
 pnpm verify
+make release-tools-test
+make security-check
 make docs-check
 make evaluate
 make pitch
+make fallback-demo
+make release-check
 make e2e
 docker compose config --quiet
 docker compose ps
