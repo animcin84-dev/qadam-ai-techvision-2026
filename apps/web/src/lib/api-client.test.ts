@@ -136,6 +136,15 @@ describe("report interactions", () => {
           JSON.stringify({
             answer: "Ответ по договору",
             supported: true,
+            confidence: 0.86,
+            evidence: [
+              {
+                block_index: 0,
+                page: 1,
+                excerpt: "Объект аренды: квартира в городе Караганда.",
+                score: 0.86,
+              },
+            ],
             citations: [
               {
                 source_id: "civil-552",
@@ -161,6 +170,13 @@ describe("report interactions", () => {
     const message = await createNegotiation("analysis-1", "token-1", "finding-1", "polite");
 
     expect(answer.citations[0].sourceId).toBe("civil-552");
+    expect(answer.confidence).toBe(0.86);
+    expect(answer.evidence[0]).toEqual({
+      blockIndex: 0,
+      page: 1,
+      excerpt: "Объект аренды: квартира в городе Караганда.",
+      score: 0.86,
+    });
     expect(message).toEqual({ findingId: "finding-1", message: "Уточните условие" });
     expect(fetchMock.mock.calls[0][1]).toEqual(
       expect.objectContaining({

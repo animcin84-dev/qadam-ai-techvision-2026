@@ -820,6 +820,25 @@ h2 {
   margin-block: var(--space-3);
 }
 
+.question-evidence {
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+  border-inline-start: 3px solid var(--teal);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: rgb(255 255 255 / 58%);
+}
+
+.question-evidence strong,
+.question-evidence footer {
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.question-evidence footer {
+  color: var(--ink-muted);
+}
+
 .negotiation-launcher {
   align-self: start;
   background: var(--paper-muted);

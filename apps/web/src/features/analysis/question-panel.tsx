@@ -106,9 +106,21 @@ export function QuestionPanel({ analysisId, onAsk }: QuestionPanelProps) {
         <div className={`question-answer ${answer.supported ? "" : "question-answer--limited"}`}>
           <strong>
             <Icon icon={SearchCheck} size={18} />
-            {answer.supported ? "Ответ подтверждён материалами отчёта" : "Недостаточно данных в договоре"}
+            {answer.supported
+              ? "Ответ подтверждён текстом договора"
+              : "Ответ не найден в тексте договора"}
           </strong>
           <p>{answer.answer}</p>
+          {answer.evidence.map((item) => (
+            <blockquote
+              className="question-evidence"
+              key={`${item.blockIndex}-${item.score}`}
+            >
+              <strong>Фрагмент договора</strong>
+              <p>{item.excerpt}</p>
+              <footer>{item.page ? `Страница ${item.page}` : `Блок ${item.blockIndex + 1}`}</footer>
+            </blockquote>
+          ))}
           {answer.citations.map((citation) => (
             <a href={citation.url} key={citation.sourceId} rel="noreferrer" target="_blank">
               {citation.reference} · {citation.sourceTitle}

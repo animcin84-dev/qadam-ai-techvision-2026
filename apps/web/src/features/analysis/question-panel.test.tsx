@@ -8,6 +8,15 @@ import type { QuestionAnswer } from "@/lib/api-client";
 const citedAnswer: QuestionAnswer = {
   answer: "По договору срок возврата депозита не указан.",
   supported: true,
+  confidence: 0.86,
+  evidence: [
+    {
+      blockIndex: 0,
+      page: 1,
+      excerpt: "Депозит возвращается в течение семи рабочих дней.",
+      score: 0.86,
+    },
+  ],
   citations: [
     {
       sourceId: "civil-552",
@@ -48,6 +57,9 @@ describe("QuestionPanel", () => {
 
     resolve(citedAnswer);
     expect(await screen.findByText(citedAnswer.answer)).toBeVisible();
+    expect(screen.getByText("Фрагмент договора")).toBeVisible();
+    expect(screen.getByText(/семи рабочих дней/)).toBeVisible();
+    expect(screen.getByText("Страница 1")).toBeVisible();
     expect(screen.getByRole("link", { name: /Статья 552/ })).toHaveAttribute(
       "href",
       "https://adilet.zan.kz/rus/docs/K990000409_",
@@ -62,6 +74,8 @@ describe("QuestionPanel", () => {
         onAsk={vi.fn().mockResolvedValue({
           answer: "Не могу подтвердить ответ материалами договора.",
           supported: false,
+          confidence: 0,
+          evidence: [],
           citations: [],
         })}
       />,
@@ -70,7 +84,24 @@ describe("QuestionPanel", () => {
     await user.click(screen.getByRole("button", { name: "Получить ответ" }));
 
     expect(await screen.findByText(/Не могу подтвердить/)).toBeVisible();
-    expect(screen.getByText("Недостаточно данных в договоре")).toBeVisible();
+    expect(screen.getByText("Ответ не найден в тексте договора")).toBeVisible();
+  });
+
+  it("uses a block label when the source has no page number", async () => {
+    const user = userEvent.setup();
+    render(
+      <QuestionPanel
+        analysisId="analysis-1"
+        onAsk={vi.fn().mockResolvedValue({
+          ...citedAnswer,
+          evidence: [{ ...citedAnswer.evidence[0], blockIndex: 2, page: null }],
+        })}
+      />,
+    );
+    await user.type(screen.getByLabelText("Вопрос по договору"), "Какой срок?");
+    await user.click(screen.getByRole("button", { name: "Получить ответ" }));
+
+    expect(await screen.findByText("Блок 3")).toBeVisible();
   });
 
   it("recovers after a network error", async () => {

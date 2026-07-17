@@ -21,6 +21,13 @@ const citationSchema = z.object({
   excerpt: z.string(),
 });
 
+const documentEvidenceSchema = z.object({
+  block_index: z.number().int().nonnegative(),
+  page: z.number().int().positive().nullable(),
+  excerpt: z.string().min(1),
+  score: z.number().min(0).max(1),
+});
+
 const clauseSchema = z.object({
   title: z.string(),
   text: z.string(),
@@ -57,9 +64,18 @@ export interface AcceptedAnalysis {
   status: "queued" | "extracting" | "analyzing" | "completed" | "failed";
 }
 
+export interface QuestionEvidence {
+  blockIndex: number;
+  page: number | null;
+  excerpt: string;
+  score: number;
+}
+
 export interface QuestionAnswer {
   answer: string;
   supported: boolean;
+  confidence: number;
+  evidence: QuestionEvidence[];
   citations: AnalysisReport["findings"][number]["citations"];
 }
 
@@ -187,11 +203,24 @@ export async function askQuestion(
     );
   }
   const parsed = z
-    .object({ answer: z.string(), supported: z.boolean(), citations: z.array(citationSchema) })
+    .object({
+      answer: z.string(),
+      supported: z.boolean(),
+      confidence: z.number().min(0).max(1),
+      evidence: z.array(documentEvidenceSchema),
+      citations: z.array(citationSchema),
+    })
     .parse(payload);
   return {
     answer: parsed.answer,
     supported: parsed.supported,
+    confidence: parsed.confidence,
+    evidence: parsed.evidence.map((item) => ({
+      blockIndex: item.block_index,
+      page: item.page,
+      excerpt: item.excerpt,
+      score: item.score,
+    })),
     citations: parsed.citations.map(mapCitation),
   };
 }
