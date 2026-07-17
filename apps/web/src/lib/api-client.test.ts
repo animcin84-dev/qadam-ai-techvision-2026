@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getAnalysis, uploadContract } from "@/lib/api-client";
+import { askQuestion, createNegotiation, getAnalysis, uploadContract } from "@/lib/api-client";
 
 describe("uploadContract", () => {
   afterEach(() => {
@@ -120,5 +120,53 @@ describe("getAnalysis", () => {
     expect(report.findings[0].landlordQuestion).toBe("Когда вернёте депозит?");
     expect(report.findings[0].clause?.pageStart).toBe(2);
     expect(report.findings[0].citations[0].sourceId).toBe("civil-552");
+  });
+});
+
+describe("report interactions", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("maps grounded question answers and negotiation messages", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            answer: "Ответ по договору",
+            supported: true,
+            citations: [
+              {
+                source_id: "civil-552",
+                source_title: "ГК РК",
+                reference: "Статья 552",
+                url: "https://adilet.zan.kz/rus/docs/K990000409_",
+                excerpt: "Фрагмент",
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ finding_id: "finding-1", message: "Уточните условие" }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const answer = await askQuestion("analysis-1", "token-1", "Когда вернут депозит?");
+    const message = await createNegotiation("analysis-1", "token-1", "finding-1", "polite");
+
+    expect(answer.citations[0].sourceId).toBe("civil-552");
+    expect(message).toEqual({ findingId: "finding-1", message: "Уточните условие" });
+    expect(fetchMock.mock.calls[0][1]).toEqual(
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({ "X-Analysis-Token": "token-1" }),
+      }),
+    );
   });
 });

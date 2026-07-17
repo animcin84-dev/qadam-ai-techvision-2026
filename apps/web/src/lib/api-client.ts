@@ -57,6 +57,17 @@ export interface AcceptedAnalysis {
   status: "queued" | "extracting" | "analyzing" | "completed" | "failed";
 }
 
+export interface QuestionAnswer {
+  answer: string;
+  supported: boolean;
+  citations: AnalysisReport["findings"][number]["citations"];
+}
+
+export interface NegotiationMessage {
+  findingId: string;
+  message: string;
+}
+
 export class ApiProblem extends Error {
   constructor(
     public readonly code: string,
@@ -142,6 +153,73 @@ export async function getAnalysis(analysisId: string, accessToken: string): Prom
       })),
     })),
   };
+}
+
+function mapCitation(citation: z.infer<typeof citationSchema>) {
+  return {
+    sourceId: citation.source_id,
+    sourceTitle: citation.source_title,
+    reference: citation.reference,
+    url: citation.url,
+    excerpt: citation.excerpt,
+  };
+}
+
+export async function askQuestion(
+  analysisId: string,
+  accessToken: string,
+  question: string,
+): Promise<QuestionAnswer> {
+  const response = await fetch(apiUrl(`/api/v1/analyses/${analysisId}/questions`), {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Analysis-Token": accessToken,
+    },
+    body: JSON.stringify({ question }),
+  });
+  const payload: unknown = await response.json();
+  if (!response.ok) {
+    const parsed = problemSchema.safeParse(payload);
+    throw new ApiProblem(
+      parsed.success ? parsed.data.code : "request_failed",
+      parsed.success ? parsed.data.detail : "Не удалось получить ответ.",
+    );
+  }
+  const parsed = z
+    .object({ answer: z.string(), supported: z.boolean(), citations: z.array(citationSchema) })
+    .parse(payload);
+  return {
+    answer: parsed.answer,
+    supported: parsed.supported,
+    citations: parsed.citations.map(mapCitation),
+  };
+}
+
+export async function createNegotiation(
+  analysisId: string,
+  accessToken: string,
+  findingId: string,
+  tone: "polite" | "direct",
+): Promise<NegotiationMessage> {
+  const response = await fetch(apiUrl(`/api/v1/analyses/${analysisId}/negotiation`), {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Analysis-Token": accessToken,
+    },
+    body: JSON.stringify({ finding_id: findingId, tone }),
+  });
+  const payload: unknown = await response.json();
+  if (!response.ok) {
+    const parsed = problemSchema.safeParse(payload);
+    throw new ApiProblem(
+      parsed.success ? parsed.data.code : "request_failed",
+      parsed.success ? parsed.data.detail : "Не удалось составить сообщение.",
+    );
+  }
+  const parsed = z.object({ finding_id: z.string(), message: z.string() }).parse(payload);
+  return { findingId: parsed.finding_id, message: parsed.message };
 }
 
 export function storeAnalysisToken(analysisId: string, accessToken: string): void {

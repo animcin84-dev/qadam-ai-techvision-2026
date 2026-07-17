@@ -725,6 +725,192 @@ h2 {
   font-size: 0.85rem;
 }
 
+.report__tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 0.65fr);
+  gap: var(--space-8);
+  margin-top: clamp(4rem, 9vw, 7rem);
+  padding-top: clamp(3rem, 7vw, 5rem);
+  border-top: 1px solid var(--border);
+}
+
+.question-panel,
+.negotiation-launcher {
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--paper-raised);
+}
+
+.question-panel__heading h2,
+.negotiation-launcher h2,
+.negotiation-dialog h2 {
+  margin-block: var(--space-3) var(--space-4);
+  font-size: clamp(1.7rem, 4vw, 2.6rem);
+}
+
+.question-panel__heading > p,
+.negotiation-launcher > p:not(.eyebrow),
+.negotiation-dialog > p:not(.eyebrow) {
+  color: var(--ink-muted);
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-6);
+}
+
+.suggestions button {
+  min-height: 36px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--paper-muted);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.question-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.question-form label {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+
+.question-form textarea,
+.negotiation-dialog textarea,
+.negotiation-dialog select {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--paper-raised);
+  color: var(--ink);
+}
+
+.question-answer {
+  margin-top: var(--space-6);
+  padding: var(--space-4);
+  border: 1px solid rgb(13 102 95 / 35%);
+  border-radius: var(--radius-sm);
+  background: var(--teal-soft);
+}
+
+.question-answer--limited {
+  border-color: rgb(154 91 11 / 40%);
+  background: var(--amber-soft);
+}
+
+.question-answer > strong,
+.question-answer a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.question-answer p {
+  margin-block: var(--space-3);
+}
+
+.negotiation-launcher {
+  align-self: start;
+  background: var(--paper-muted);
+}
+
+.dialog-backdrop {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgb(23 32 31 / 58%);
+}
+
+.negotiation-dialog {
+  position: relative;
+  width: min(100%, 38rem);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  margin: 0;
+  padding: clamp(1.5rem, 5vw, 2.5rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--paper-raised);
+  color: var(--ink);
+  box-shadow: 0 30px 90px rgb(0 0 0 / 25%);
+}
+
+.dialog-close {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--paper-raised);
+  cursor: pointer;
+}
+
+.negotiation-dialog > label,
+.negotiation-result > label {
+  display: block;
+  margin: var(--space-4) 0 var(--space-2);
+  font-weight: 600;
+}
+
+.negotiation-dialog fieldset {
+  display: flex;
+  gap: var(--space-6);
+  margin-block: var(--space-4);
+  padding: var(--space-3) 0;
+  border: 0;
+}
+
+.negotiation-dialog legend {
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+
+.negotiation-dialog fieldset label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.negotiation-dialog input[type="radio"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--teal);
+}
+
+.negotiation-result {
+  margin-top: var(--space-4);
+}
+
+.negotiation-result .button {
+  margin-top: var(--space-3);
+}
+
+.negotiation-result [role="status"] {
+  display: inline-block;
+  margin-left: var(--space-3);
+  color: var(--teal-strong);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
 @media (max-width: 760px) {
   .site-header__note {
     display: none;
@@ -760,6 +946,11 @@ h2 {
   }
 
   .report__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .report__tools,
+  .question-form {
     grid-template-columns: 1fr;
   }
 

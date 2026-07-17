@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { CitationPanel } from "@/features/analysis/citation-panel";
 import { FindingCard } from "@/features/analysis/finding-card";
+import { NegotiationDialog } from "@/features/analysis/negotiation-dialog";
 import { ProcessingStatus } from "@/features/analysis/processing-status";
+import { QuestionPanel } from "@/features/analysis/question-panel";
 import type { AnalysisReport, Severity } from "@/lib/report-types";
 
 const severityOrder: Record<Severity, number> = { high: 0, attention: 1, info: 2 };
@@ -103,6 +105,17 @@ export function ReportView({ onRetry, report }: ReportViewProps) {
 
         <CitationPanel citations={citations} />
       </div>
+      <section className="report__tools" aria-label="Помощь по отчёту">
+        <QuestionPanel analysisId={report.id} />
+        {findings.length ? (
+          <div className="negotiation-launcher">
+            <p className="eyebrow">Подготовьтесь к разговору</p>
+            <h2>Обсудите спорный пункт письменно</h2>
+            <p>QADAM соберёт вежливое сообщение из конкретного вопроса и следующего шага.</p>
+            <NegotiationDialog analysisId={report.id} findings={findings} />
+          </div>
+        ) : null}
+      </section>
     </div>
   );
 }
