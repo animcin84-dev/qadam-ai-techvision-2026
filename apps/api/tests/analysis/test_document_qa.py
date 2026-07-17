@@ -1,11 +1,20 @@
 from __future__ import annotations
 
 import hashlib
+from uuid import uuid4
 
 import pytest
 
-from qadam_api.analysis.document_qa import rank_document_evidence
+from qadam_api.analysis.document_qa import (
+    DeterministicQuestionProvider,
+    DocumentQuestionAnswerer,
+    ProviderAnswer,
+    QuestionContext,
+    ResilientQuestionProvider,
+    rank_document_evidence,
+)
 from qadam_api.documents.types import DocumentEvidenceBlock
+from qadam_api.domain import AnalysisReport, AnalysisStatus
 
 
 def evidence(index: int, text: str, page: int | None = 1) -> DocumentEvidenceBlock:
@@ -79,3 +88,60 @@ def test_attaches_condition_after_a_short_heading() -> None:
     assert matches[0].block.block_index == 10
     assert matches[1].block.block_index == 11
     assert matches[1].adjacent is True
+
+
+def completed_report(status: AnalysisStatus = AnalysisStatus.COMPLETED) -> AnalysisReport:
+    return AnalysisReport(
+        id=uuid4(),
+        status=status,
+        language="ru",
+        summary="Готово",
+    )
+
+
+def test_answerer_builds_answer_from_retrieved_document_text() -> None:
+    answerer = DocumentQuestionAnswerer(DeterministicQuestionProvider())
+
+    result = answerer.answer("В каком городе квартира?", BLOCKS, completed_report())
+
+    assert result is not None
+    assert "Караганда" in result.answer
+    assert result.evidence[0].block.block_index == 0
+
+
+class FabricatingProvider:
+    def answer(self, context: QuestionContext) -> ProviderAnswer:
+        return ProviderAnswer(
+            answer="Аренда стоит 999 999 тенге.",
+            evidence_block_indexes=[999],
+            confidence=0.99,
+        )
+
+
+def test_resilient_provider_rejects_unknown_evidence_and_falls_back() -> None:
+    answerer = DocumentQuestionAnswerer(
+        ResilientQuestionProvider(
+            primary=FabricatingProvider(),
+            fallback=DeterministicQuestionProvider(),
+        )
+    )
+
+    result = answerer.answer("Сколько стоит аренда?", BLOCKS, completed_report())
+
+    assert result is not None
+    assert "214 000" in result.answer
+    assert "999 999" not in result.answer
+
+
+def test_answerer_refuses_unrelated_or_incomplete_analysis() -> None:
+    answerer = DocumentQuestionAnswerer(DeterministicQuestionProvider())
+
+    unrelated = answerer.answer("Какие акции купить?", BLOCKS, completed_report())
+    in_progress = answerer.answer(
+        "В каком городе квартира?",
+        BLOCKS,
+        completed_report(AnalysisStatus.ANALYZING),
+    )
+
+    assert unrelated is None
+    assert in_progress is None

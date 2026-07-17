@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
+from typing import Protocol
 
 from pydantic import BaseModel, Field
 
 from qadam_api.documents.types import DocumentEvidenceBlock
+from qadam_api.domain import AnalysisReport, AnalysisStatus, Citation
 
 WORD_RE = re.compile(r"[0-9]+(?:[ .,-][0-9]+)*|[а-яәіңғүұқөһёa-z]+", re.IGNORECASE)
 STOP_WORDS = {
@@ -78,7 +81,7 @@ SYNONYMS = (
     frozenset({"аренд", "найм"}),
     frozenset({"хозяин", "арендодател"}),
     frozenset({"квартир", "помещен", "жиль", "объект"}),
-    frozenset({"плат", "цен", "стоим"}),
+    frozenset({"плат", "цен", "стоим", "стоит"}),
     frozenset({"визит", "посещен", "доступ"}),
 )
 MIN_SCORE = 0.35
@@ -90,6 +93,124 @@ class EvidenceMatch(BaseModel):
     block: DocumentEvidenceBlock
     score: float = Field(ge=0.0, le=1.0)
     adjacent: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class QuestionContext:
+    """Allow-listed masked evidence supplied to an answer provider."""
+
+    question: str
+    matches: tuple[EvidenceMatch, ...]
+    language: str
+
+
+class ProviderAnswer(BaseModel):
+    """Structured output required from deterministic and optional providers."""
+
+    answer: str = Field(min_length=1, max_length=1500)
+    evidence_block_indexes: list[int] = Field(min_length=1, max_length=3)
+    confidence: float = Field(ge=0.0, le=1.0)
+
+
+class GroundedQuestionAnswer(BaseModel):
+    """Validated answer plus the exact masked document evidence supporting it."""
+
+    answer: str
+    confidence: float = Field(ge=0.0, le=1.0)
+    evidence: tuple[EvidenceMatch, ...]
+    citations: tuple[Citation, ...] = ()
+
+
+class QuestionAnswerProvider(Protocol):
+    def answer(self, context: QuestionContext) -> ProviderAnswer: ...
+
+
+class DeterministicQuestionProvider:
+    """Offline extractive provider that quotes selected document evidence."""
+
+    def answer(self, context: QuestionContext) -> ProviderAnswer:
+        best = context.matches[0]
+        selected = (best, *(match for match in context.matches[1:] if match.adjacent))
+        excerpt = " ".join(match.block.text.strip() for match in selected)[:1200]
+        return ProviderAnswer(
+            answer=f"В договоре указано: «{excerpt}».",
+            evidence_block_indexes=[match.block.block_index for match in selected],
+            confidence=best.score,
+        )
+
+
+def _numbers(text: str) -> set[str]:
+    return {
+        value.replace(" ", "").replace("\u00a0", "").replace(",", ".")
+        for value in re.findall(r"\d+(?:[ \u00a0]\d{3})*(?:[.,]\d+)?", text)
+    }
+
+
+def _validate_provider_answer(
+    answer: ProviderAnswer,
+    context: QuestionContext,
+) -> ProviderAnswer:
+    allowed = {match.block.block_index for match in context.matches}
+    if not set(answer.evidence_block_indexes) <= allowed:
+        raise ValueError("provider referenced evidence outside the retrieved allow-list")
+    selected_text = " ".join(
+        match.block.text
+        for match in context.matches
+        if match.block.block_index in answer.evidence_block_indexes
+    )
+    if not _numbers(answer.answer) <= _numbers(selected_text):
+        raise ValueError("provider introduced a number absent from selected evidence")
+    return answer
+
+
+class ResilientQuestionProvider:
+    """Use deterministic extraction after transport or grounding failure."""
+
+    def __init__(
+        self,
+        *,
+        primary: QuestionAnswerProvider,
+        fallback: QuestionAnswerProvider,
+    ) -> None:
+        self._primary = primary
+        self._fallback = fallback
+
+    def answer(self, context: QuestionContext) -> ProviderAnswer:
+        try:
+            return _validate_provider_answer(self._primary.answer(context), context)
+        except Exception:
+            return self._fallback.answer(context)
+
+
+class DocumentQuestionAnswerer:
+    """Retrieve, generate, and ground an answer for one completed analysis."""
+
+    def __init__(self, provider: QuestionAnswerProvider) -> None:
+        self._provider = provider
+
+    def answer(
+        self,
+        question: str,
+        evidence: tuple[DocumentEvidenceBlock, ...],
+        report: AnalysisReport,
+    ) -> GroundedQuestionAnswer | None:
+        if report.status is not AnalysisStatus.COMPLETED:
+            return None
+        matches = rank_document_evidence(question, evidence)
+        if not matches:
+            return None
+        context = QuestionContext(question=question, matches=matches, language=report.language)
+        provider_answer = _validate_provider_answer(self._provider.answer(context), context)
+        selected = tuple(
+            match
+            for match in matches
+            if match.block.block_index in provider_answer.evidence_block_indexes
+        )
+        return GroundedQuestionAnswer(
+            answer=provider_answer.answer,
+            confidence=min(provider_answer.confidence, selected[0].score),
+            evidence=selected,
+        )
 
 
 def _stem(token: str) -> str:
