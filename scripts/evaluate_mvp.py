@@ -78,7 +78,7 @@ def evaluate(*, runs_per_document: int) -> dict[str, Any]:
         run_latencies: list[float] = []
         for _ in range(runs_per_document):
             started = perf_counter_ns()
-            report = orchestrator.analyze(upload)
+            report = orchestrator.analyze(upload).report
             elapsed_ms = (perf_counter_ns() - started) / 1_000_000
             run_latencies.append(elapsed_ms)
             latencies_ms.append(elapsed_ms)

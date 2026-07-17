@@ -8,6 +8,7 @@ flowchart TB
   Browser -->|poll / questions / feedback\nX-Analysis-Token| API
   API --> Pipeline[AnalysisOrchestrator]
   Pipeline --> Corpus[(JSON legal corpus\n15 versioned chunks)]
+  API --> QA[Document evidence retriever\n+ answer grounding]
   API --> Repo{AnalysisRepository}
   Repo --> Memory[InMemoryRepository\nlocal default]
   Repo --> Postgres[(PostgreSQL 17\npgvector-ready image)]
@@ -24,7 +25,7 @@ Frontend и backend отделены стабильным JSON/OpenAPI конт�
 | Transport | `apps/api/src/qadam_api/api` | routes, DI, CORS, RFC 9457-style errors, private token |
 | Domain | `apps/api/src/qadam_api/domain.py` | Pydantic enums/models/invariants |
 | Documents | `documents/` | validation, PDF/DOCX parsing, OCR gate, language, privacy |
-| Analysis | `analysis/` | clause extraction, rules, grounding, orchestration |
+| Analysis | `analysis/` | clause extraction, rules, legal grounding, document Q&A retrieval |
 | Legal | `legal/` | corpus loader, hybrid retriever, reranker |
 | Providers | `providers/` | deterministic embeddings/explanations, OpenAI-compatible adapter |
 | Persistence | `repositories/` | protocol, memory adapter, SQLAlchemy PostgreSQL adapter |
@@ -48,14 +49,19 @@ sequenceDiagram
   A->>W: validated bytes in process memory
   W->>D: extracting / analyzing
   W->>W: parse → mask → rules → RAG → grounding
-  W->>D: completed/failed report (masked evidence)
+  W->>D: completed/failed report + private masked evidence
   U->>A: GET report + X-Analysis-Token
   A->>D: constant-time token hash check
   A-->>U: structured report
+  U->>A: POST question + X-Analysis-Token
+  A->>D: load private masked evidence
+  A->>A: retrieve blocks → validate grounded answer
+  A-->>U: answer + exact excerpts, or supported=false
 ```
 
-Сырые bytes не попадают в repository. `documents` хранит только SHA-256. Clause text, записанный в
-report, уже прошёл masking. Access token хранится как SHA-256, сравнивается через
+Сырые bytes не попадают в repository. `documents` хранит SHA-256 и `evidence_json` только с
+маскированными блоками и source location. Clause text, записанный в report, тоже уже прошёл
+masking. Полный evidence-массив не входит в polling response. Access token хранится как SHA-256, сравнивается через
 `secrets.compare_digest`; неверная пара ID/token возвращает одинаковый 404.
 
 ## PostgreSQL schema
@@ -63,12 +69,12 @@ report, уже прошёл masking. Access token хранится как SHA-25
 | Таблица | Назначение |
 |---|---|
 | `analyses` | lifecycle, language, token hash, JSON report |
-| `documents` | checksum без сырого файла |
+| `documents` | checksum и private masked evidence JSON, без сырого файла |
 | `clauses` | маскированные извлечённые условия |
 | `findings` | severity/category/structured finding |
 | `legal_chunks` | подготовлено для persisted corpus/vector deployment |
 | `retrieval_logs` | подготовлено для offline evaluation/audit |
-| `questions` | вопрос и признак supported, без сгенерированных секретов |
+| `questions` | маскированный вопрос и признак supported, без ответа/evidence payload |
 | `feedback` | rating 1–5 и optional comment |
 
 Для online demo corpus/embeddings загружаются из версионированного JSON в память. Образ PostgreSQL
@@ -78,6 +84,8 @@ report, уже прошёл masking. Access token хранится как SHA-25
 
 - При отсутствии LLM key deterministic provider формирует полный отчёт; demo не зависит от сети.
 - Timeout/schema/citation violation внешнего provider переключает на deterministic fallback.
+- Q&A provider не может сослаться на block ID вне retrieved allow-list или добавить
+  неподтверждённое число; при сбое используется дословный маскированный фрагмент.
 - Scan-like PDF возвращает recoverable `ocr_required`, не вызывает provider.
 - Неожиданное исключение background pipeline превращается в pollable `failed/internal_error`; путь и
   raw exception не возвращаются пользователю.

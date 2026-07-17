@@ -92,7 +92,25 @@ fallback при timeout, invalid schema или citation вне allow-list.
 Это разделяет генерацию текста и принятие safety-решения: provider не может расширить набор
 доказательств.
 
-## 7. Evaluation и failure modes
+## 7. Q&A по доказательствам договора
+
+После masking исходные блоки дополнительно режутся на стабильные evidence-блоки с checksum и
+source location. Они сохраняются отдельно от публичного report JSON: polling отчёта не раскрывает
+полный текст, а question endpoint получает их только после проверки приватного токена.
+
+`DocumentEvidenceRetriever` ранжирует блоки по совпадению нормализованных RU/KZ слов, чисел,
+лёгких словоформ и символьных триграмм. Короткий заголовок может подтянуть соседнее условие, но
+блок ниже порога не становится доказательством. Ответ строится только из top evidence; optional
+OpenAI-compatible provider получает только эти маскированные фрагменты и обязан вернуть разрешённые
+block IDs. Невалидный ID, неподтверждённое число, timeout или ошибка schema включают
+детерминированный ответ из самого фрагмента. Если evidence не найдено, endpoint возвращает
+`supported=false`.
+
+Document evidence и legal citations — разные контуры. Первый отвечает, что написано в договоре;
+второй появляется только когда найденная clause family действительно связана с finding и нормой
+из правового корпуса.
+
+## 8. Evaluation и failure modes
 
 | Проверка | Gate |
 |---|---|
@@ -101,7 +119,7 @@ fallback при timeout, invalid schema или citation вне allow-list.
 | Grounding | fabricated/irrelevant/missing evidence rejection |
 | Privacy | raw IIN absent from provider contexts |
 | Provider | schema, allow-list, timeout fallback |
-| E2E | real synthetic PDF → report → Q&A → negotiation |
+| E2E | два real synthetic PDF: полный report journey и Q&A по новым фактам challenge-договора |
 
 Не покрыто как готовая production capability: OCR, broad Kazakh evaluation set, learned
 cross-encoder, automated legal updates и lawyer-reviewed precision/recall on real contracts. Эти

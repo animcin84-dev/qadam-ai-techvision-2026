@@ -47,8 +47,8 @@ git diff --check
 
 Зафиксированный результат 17 июля 2026:
 
-- 120/120 backend tests;
-- 22/22 frontend tests;
+- 143/143 backend tests;
+- 23/23 frontend tests;
 - 16/16 release/security tooling tests, включая настоящий короткий ffmpeg render и network retry;
 - Ruff, ESLint, strict mypy и TypeScript — без ошибок;
 - Next.js production build — успешен;
@@ -56,10 +56,10 @@ git diff --check
 - 20/20 labelled retrieval queries находят ожидаемый source в top-5;
 - clause-family micro-recall 0.9231, high-priority citation coverage 1.0, grounded clause evidence
   1.0; точный in-process p95 за 15 запусков зафиксирован в `docs/evaluation-results.json`;
-- 2/2 Playwright journeys — основной путь и Axe-аудит landing/report;
+- 2/2 Playwright journeys — основной путь с Axe-аудитом и Q&A по challenge-договору;
 - PostgreSQL, API и web — `healthy`;
 - 10/10 release artifacts; fallback — 48.000 секунд, H.264 1920×1080, no audio;
-- 32/32 внутренних Markdown-ссылки существуют;
+- 33/33 внутренних Markdown-ссылки существуют;
 - credential-pattern scan и проверка 80 строк Docker logs не нашли ключей, ИИН, номера карты или
   access token.
 

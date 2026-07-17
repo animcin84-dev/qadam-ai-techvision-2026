@@ -32,7 +32,9 @@ Capital, проблемная зона «Гражданская грамотно
   фрагмента договора или категоричное «незаконно» без прямого основания.
 - Асинхронный жизненный цикл `queued → extracting → analyzing → completed/failed`, приватный
   токен доступа и PostgreSQL persistence.
-- Grounded Q&A, отказ при недостатке доказательств и генератор сообщения арендодателю.
+- Grounded Q&A по тексту вновь загруженного договора: ответ содержит точный маскированный
+  фрагмент и страницу/блок; при недостаточной связи система отказывает. Правовые ссылки при этом
+  остаются отдельным слоем, а не подменяют ответ из договора.
 - Доступный адаптивный интерфейс: keyboard path, visible focus, 44 px targets, reduced motion,
   текстовые severity labels и mobile disclosure.
 - Полностью автономный demo без внешнего API-ключа; OpenAI-compatible structured adapter имеет
@@ -52,6 +54,12 @@ make up
 Для демонстрации используйте
 [`demo/contracts/qadam-risky-contract.pdf`](demo/contracts/qadam-risky-contract.pdf). Документ
 синтетический и детерминированно генерируется из одноимённого UTF-8 `.txt`:
+
+Для отдельной проверки Q&A на договоре с новыми фактами есть
+[`demo/contracts/qadam-qa-challenge-contract.pdf`](demo/contracts/qadam-qa-challenge-contract.pdf):
+после загрузки спросите «В каком городе находится квартира?» и «Можно ли жить с кошкой?». Ответы
+должны показать фрагменты про Караганду и домашнюю кошку. Вопроса о парковочном месте в документе
+нет, поэтому на него ожидается отказ.
 
 ```bash
 make demo-documents
@@ -110,8 +118,9 @@ pnpm --filter web exec playwright install chromium
 make e2e
 ```
 
-Текущий проверяемый набор: 120 backend tests, 22 frontend component/client tests, 20
-labelled retrieval queries и Playwright journey через настоящий синтетический PDF. Порог retrieval
+Текущий проверяемый набор: 143 backend tests, 23 frontend component/client tests, 20
+labelled legal-retrieval queries и два Playwright-сценария через настоящие синтетические PDF,
+включая Q&A по ранее не использованным фактам challenge-договора. Порог legal retrieval
 hit@5 — `≥0.90`; все 20 текущих запросов находят ожидаемый официальный фрагмент в top-5.
 Воспроизводимый [evaluation report](docs/evaluation-results.json) дополнительно измеряет три demo
 договора: micro-recall семейств клауз 0.9231, high-priority citation coverage 1.0 и отдельный
@@ -129,6 +138,9 @@ flowchart LR
   R --> G[Explanation provider + grounding gate]
   G --> P[(PostgreSQL / in-memory)]
   P --> U
+  M --> E[Masked document evidence]
+  E --> Q[Document Q&A retriever + answer gate]
+  Q --> U
   R --> L[(Versioned legal corpus\nAdilet snapshot 2026-07-17)]
 ```
 
@@ -142,7 +154,7 @@ flowchart LR
 | `POST` | `/api/v1/analyses` | Принять PDF/DOCX, вернуть `202`, ID и приватный токен |
 | `GET` | `/api/v1/analyses/{id}` | Polling отчёта с `X-Analysis-Token` |
 | `GET` | `/api/v1/analyses/{id}/findings` | Структурированные находки |
-| `POST` | `/api/v1/analyses/{id}/questions` | Вопрос, ограниченный доказательствами отчёта |
+| `POST` | `/api/v1/analyses/{id}/questions` | Вопрос по маскированным доказательствам загруженного договора |
 | `POST` | `/api/v1/analyses/{id}/negotiation` | Сообщение по выбранной находке |
 | `POST` | `/api/v1/analyses/{id}/feedback` | Оценка 1–5 и необязательный комментарий |
 | `GET` | `/healthz` | Readiness endpoint |
@@ -162,6 +174,9 @@ OpenAPI доступен по `/docs` и `/openapi.json`.
 - QADAM даёт информационную помощь, не юридическое заключение и не замену юриста/нотариуса.
 - OCR фотографий, redlining исходного DOCX и production-grade semantic embeddings не входят в
   online-stage MVP; интерфейс сообщает эти ограничения явно.
+- Q&A проверено для машиночитаемых договоров найма PDF/DOCX и не означает поддержку любых типов
+  документов. Ответ может быть неполным при необычной формулировке; отсутствие релевантного
+  фрагмента приводит к честному отказу, а не к догадке.
 
 ## Research и материалы сдачи
 

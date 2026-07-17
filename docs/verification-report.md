@@ -22,7 +22,7 @@
 | RU/KZ clause handling | language/extractor tests + mixed fixture | Доказано в рамках fixture set |
 | Риски, простое объяснение, следующий шаг | rule/orchestrator tests и report UI | Доказано |
 | Фрагмент договора и официальный источник | grounding tests, citation panel, Adilet links | Доказано |
-| Grounded Q&A и отказ вне evidence | API/frontend/E2E tests | Доказано |
+| Grounded Q&A по новому документу, exact excerpt и отказ вне evidence | retrieval/provider/API/frontend tests + challenge PDF E2E | Доказано в machine-readable rental scope |
 | Сообщение арендодателю | API/frontend/E2E tests | Доказано |
 | Privacy masking до provider | capture test с raw ИИН + Docker log scan | Доказано |
 | Persistence и приватный доступ | PostgreSQL schema/upsert tests, token hash/constant-time API tests | Доказано |
@@ -48,8 +48,8 @@ Overall citation coverage 5/7 не является failure: два attention-в
 
 | Gate | Свежий результат | Вывод |
 |---|---:|---|
-| Backend tests | 120/120 | Проходит |
-| Frontend tests | 22/22 | Проходит |
+| Backend tests | 143/143 | Проходит |
+| Frontend tests | 23/23 | Проходит |
 | Browser E2E | 2/2 | Проходит |
 | Accessibility | Axe: no serious/critical на landing и report | Проходит в заявленном scope |
 | Static quality | Ruff, strict mypy, ESLint, TypeScript | Проходит |
