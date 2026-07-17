@@ -54,6 +54,12 @@ def test_ranks_non_catalogue_pet_condition() -> None:
     assert matches[0].block.block_index == 3
 
 
+def test_matches_common_living_synonym_to_residence_condition() -> None:
+    matches = rank_document_evidence("Можно ли жить с кошкой?", BLOCKS)
+
+    assert matches[0].block.block_index == 3
+
+
 @pytest.mark.parametrize(
     ("question", "expected_index"),
     [
