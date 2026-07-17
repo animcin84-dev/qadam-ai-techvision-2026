@@ -64,17 +64,17 @@ jobs:
       - name: Test release tooling
         run: make release-tools-test
 
-      - name: Reproduce evaluation evidence
-        run: make evaluate
-
       - name: Validate documentation links
         run: make docs-check
 
-      - name: Render pitch PDF
-        run: make pitch
-
       - name: Validate checked-in release artifacts
         run: make release-check
+
+      - name: Reproduce evaluation evidence
+        run: make evaluate
+
+      - name: Render pitch PDF
+        run: make pitch
 
       - name: Run browser journeys and accessibility audit
         run: make e2e
