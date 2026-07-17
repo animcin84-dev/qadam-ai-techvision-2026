@@ -54,8 +54,9 @@ Overall citation coverage 5/7 не является failure: два attention-в
 | Accessibility | Axe: no serious/critical на landing и report | Проходит в заявленном scope |
 | Static quality | Ruff, strict mypy, ESLint, TypeScript | Проходит |
 | Production build | Next.js build | Проходит |
-| Release tooling | 15/15 standard-library tests, включая реальный ffmpeg render | Проходит |
+| Release tooling | 16/16 standard-library tests, включая реальный ffmpeg render и network retry | Проходит |
 | Release artifacts | 10/10: files, hashes, PDF pages и MP4 streams | Проходит |
+| Public URL gate | 4/4: repository, raw README, pitch и fallback MP4 | Проходит без авторизации |
 | CI configuration | 2 jobs, read-only permissions, 10 immutable action SHA | Проходит локальную validation; public run проверяется после push |
 | Dependency audit | pnpm production: no known vulnerabilities; pip-audit: no known vulnerabilities | Проходит на lockfiles 17 июля 2026 |
 | Containers | PostgreSQL/API/web healthy | Проходит |

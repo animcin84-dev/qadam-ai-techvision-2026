@@ -49,7 +49,7 @@ git diff --check
 
 - 120/120 backend tests;
 - 22/22 frontend tests;
-- 15/15 release/security tooling tests, включая настоящий короткий ffmpeg render;
+- 16/16 release/security tooling tests, включая настоящий короткий ffmpeg render и network retry;
 - Ruff, ESLint, strict mypy и TypeScript — без ошибок;
 - Next.js production build — успешен;
 - `pnpm audit --prod --audit-level moderate` и Python `pip-audit` — no known vulnerabilities;

@@ -3,9 +3,10 @@ from __future__ import annotations
 import hashlib
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 
-from scripts.check_release import validate_release
+from scripts.check_release import validate_public_urls, validate_release
 
 
 class ReleaseValidationTests(unittest.TestCase):
@@ -121,6 +122,35 @@ class ReleaseValidationTests(unittest.TestCase):
                 "demo.mp4: expected 0 audio streams, got 1",
             ],
         )
+
+    def test_public_url_check_retries_a_transient_network_error(self) -> None:
+        calls = 0
+
+        class SuccessfulResponse:
+            status = 200
+
+            def __enter__(self) -> SuccessfulResponse:
+                return self
+
+            def __exit__(self, *_args: object) -> None:
+                return None
+
+        def open_url(_request: object, *, timeout: float) -> SuccessfulResponse:
+            nonlocal calls
+            calls += 1
+            self.assertEqual(timeout, 10.0)
+            if calls == 1:
+                raise urllib.error.URLError("transient TLS timeout")
+            return SuccessfulResponse()
+
+        errors = validate_public_urls(
+            ["https://example.test/release"],
+            attempts=2,
+            open_url=open_url,
+        )
+
+        self.assertEqual(errors, [])
+        self.assertEqual(calls, 2)
 
 
 if __name__ == "__main__":

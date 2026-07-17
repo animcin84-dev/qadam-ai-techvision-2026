@@ -192,16 +192,28 @@ def validate_release(root: Path, manifest: dict[str, Any], probe: Probe = probe_
     return errors
 
 
-def validate_public_urls(urls: list[str], timeout_seconds: float = 10.0) -> list[str]:
+def validate_public_urls(
+    urls: list[str],
+    timeout_seconds: float = 10.0,
+    *,
+    attempts: int = 3,
+    open_url: Callable[..., Any] = urllib.request.urlopen,
+) -> list[str]:
     errors: list[str] = []
     for url in urls:
         request = urllib.request.Request(url, headers={"User-Agent": "QADAM-release-check/1.0"})
-        try:
-            with urllib.request.urlopen(request, timeout=timeout_seconds) as response:
-                if response.status != 200:
-                    errors.append(f"public URL returned HTTP {response.status}: {url}")
-        except (urllib.error.URLError, TimeoutError) as error:
-            errors.append(f"public URL unavailable: {url}: {error}")
+        last_error: urllib.error.URLError | TimeoutError | None = None
+        for _attempt in range(max(1, attempts)):
+            try:
+                with open_url(request, timeout=timeout_seconds) as response:
+                    if response.status != 200:
+                        errors.append(f"public URL returned HTTP {response.status}: {url}")
+                last_error = None
+                break
+            except (urllib.error.URLError, TimeoutError) as error:
+                last_error = error
+        if last_error is not None:
+            errors.append(f"public URL unavailable after {max(1, attempts)} attempts: {url}: {last_error}")
     return errors
 
 
