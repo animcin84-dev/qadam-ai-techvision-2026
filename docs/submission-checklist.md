@@ -49,22 +49,28 @@ git diff --check
 
 - 120/120 backend tests;
 - 22/22 frontend tests;
+- 15/15 release/security tooling tests, включая настоящий короткий ffmpeg render;
 - Ruff, ESLint, strict mypy и TypeScript — без ошибок;
 - Next.js production build — успешен;
+- `pnpm audit --prod --audit-level moderate` и Python `pip-audit` — no known vulnerabilities;
 - 20/20 labelled retrieval queries находят ожидаемый source в top-5;
 - clause-family micro-recall 0.9231, high-priority citation coverage 1.0, grounded clause evidence
   1.0; точный in-process p95 за 15 запусков зафиксирован в `docs/evaluation-results.json`;
 - 2/2 Playwright journeys — основной путь и Axe-аудит landing/report;
 - PostgreSQL, API и web — `healthy`;
-- 14/14 внутренних Markdown-ссылок существуют;
-- credential-pattern scan и Docker-log scan не нашли ключей, raw demo text, ИИН или access token.
+- 10/10 release artifacts; fallback — 48.000 секунд, H.264 1920×1080, no audio;
+- 32/32 внутренних Markdown-ссылки существуют;
+- credential-pattern scan и проверка 80 строк Docker logs не нашли ключей, ИИН, номера карты или
+  access token.
 
 ## Контрольные SHA-256
 
 ```text
-df78a8cd392cfe6812c9514c3460ff114d20c51ff82b983cf8caa771cc79cc03  pitch/QADAM_AI_Pitch_Deck.pdf
+0e35d4c539c372a9a75279696b6582855dae57a3e1d64c678c115333d0b46a47  pitch/QADAM_AI_Pitch_Deck.pdf
 c79b7ead485644323b778555719214574dc9040092a79ada9db329b10b21f3e8  demo/contracts/qadam-risky-contract.pdf
 260cf13afe3215cc65de844b91679267712023a4b8111c933127a684093b7f81  docs/reference/Social-and-Human-Capital.pdf
+2f0762127119b9b1a9bcc3b3a40d13fd99bf5e1c6892563e47c46375ffc1e8e0  release/QADAM_AI_fallback_demo.mp4
+2abae8afdd41ce8448fe7700006f3de21583c0f911da961c263c73f9412ef70f  release/fallback-demo-manifest.json
 ```
 
 После замены командных полей pitch hash обязан измениться; пересчитайте его перед загрузкой.

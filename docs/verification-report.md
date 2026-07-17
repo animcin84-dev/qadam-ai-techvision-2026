@@ -54,9 +54,13 @@ Overall citation coverage 5/7 не является failure: два attention-в
 | Accessibility | Axe: no serious/critical на landing и report | Проходит в заявленном scope |
 | Static quality | Ruff, strict mypy, ESLint, TypeScript | Проходит |
 | Production build | Next.js build | Проходит |
+| Release tooling | 15/15 standard-library tests, включая реальный ffmpeg render | Проходит |
+| Release artifacts | 10/10: files, hashes, PDF pages и MP4 streams | Проходит |
+| CI configuration | 2 jobs, read-only permissions, 10 immutable action SHA | Проходит локальную validation; public run проверяется после push |
+| Dependency audit | pnpm production: no known vulnerabilities; pip-audit: no known vulnerabilities | Проходит на lockfiles 17 июля 2026 |
 | Containers | PostgreSQL/API/web healthy | Проходит |
-| Internal Markdown links | 17/17 после добавления этого отчёта | Проходит |
-| Secrets/logs | credential-pattern и Docker raw-data scans | Проходит в выполненном scope |
+| Internal Markdown links | 32/32 | Проходит |
+| Secrets/logs | tracked credential scan + 80 строк Docker logs по 5 sensitive patterns | Проходит в выполненном scope |
 
 ## Submission artifacts
 
@@ -65,7 +69,9 @@ Overall citation coverage 5/7 не является failure: два attention-в
 | README + setup/architecture/safety | Есть, команды проверены | Готово |
 | Pitch PDF ≤12 | 11 страниц, 16:9, визуально проверен | Готово локально |
 | Demo script ≤3:00 | Тайминг 0:00–3:00 + checklist | Готово |
-| Публичный GitHub repository | visibility `PUBLIC`, default `main`, remote SHA = local HEAD; page и raw README HTTP 200 без токена | Готово |
+| Silent fallback demo | 48.000 секунд, H.264 1920×1080, no audio, reproducible SHA-256 | Готово локально |
+| Jury/submission pack | Q&A, speaker notes и ordered runbook | Готово |
+| Публичный GitHub repository | visibility `PUBLIC`, default `main`; page и raw README HTTP 200 без токена | Готово; новый hardening commit проверяется после публикации |
 | Public demo video/live URL | URL отсутствует | **Не готово** |
 | Team names/roles | Данные не предоставлены | **Не готово** |
 

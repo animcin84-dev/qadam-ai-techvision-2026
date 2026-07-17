@@ -1,5 +1,7 @@
 # QADAM AI
 
+[![Quality and release evidence](https://github.com/animcin84-dev/qadam-ai-techvision-2026/actions/workflows/quality.yml/badge.svg)](https://github.com/animcin84-dev/qadam-ai-techvision-2026/actions/workflows/quality.yml)
+
 > Понять договор аренды до подписи — с точным фрагментом, официальным источником и
 > конкретным следующим шагом.
 
