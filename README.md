@@ -52,6 +52,7 @@ make up
 ```bash
 make demo-documents
 make seed-corpus
+make evaluate
 make e2e
 ```
 
@@ -105,9 +106,12 @@ pnpm --filter web exec playwright install chromium
 make e2e
 ```
 
-Текущий проверяемый набор: 118 backend tests, 22 frontend component/client tests, 20
+Текущий проверяемый набор: 120 backend tests, 22 frontend component/client tests, 20
 labelled retrieval queries и Playwright journey через настоящий синтетический PDF. Порог retrieval
 hit@5 — `≥0.90`; все 20 текущих запросов находят ожидаемый официальный фрагмент в top-5.
+Воспроизводимый [evaluation report](docs/evaluation-results.json) дополнительно измеряет три demo
+договора: micro-recall семейств клауз 0.9231, high-priority citation coverage 1.0 и отдельный
+in-process latency baseline. Он честно исключает HTTP, очередь, PostgreSQL и сеть.
 
 ## Архитектура
 
@@ -165,6 +169,8 @@ OpenAPI доступен по `/docs` и `/openapi.json`.
 - [Demo reliability checklist](docs/demo-recording-checklist.md).
 - [Submission checklist](docs/submission-checklist.md) — готовые артефакты, verification gate и
   оставшиеся командные поля без приукрашивания.
+- [Verification report](docs/verification-report.md) — requirement-by-requirement доказательства и
+  незакрытые внешние условия.
 
 До сдачи команда должна заменить только отмеченные `TEAM INPUT REQUIRED` поля: реальные
 интервью/CustDev, имена участников, публичный URL репозитория и demo/video URL. Код, тестовые
@@ -180,6 +186,7 @@ demo/contracts/  transparent synthetic sources and generated PDF/DOCX
 docs/            architecture, research, demo and alignment evidence
 pitch/           HTML/PDF pitch deck
 scripts/         deterministic artifact generators
+evaluation/      labelled retrieval fixtures
 ```
 
 ## Лицензирование

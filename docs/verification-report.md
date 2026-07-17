@@ -1,0 +1,76 @@
+# QADAM AI — requirement verification report
+
+Дата аудита: 17 июля 2026. Статус считается доказанным только при наличии текущего файла,
+команды, runtime-состояния или внешнего URL. Отсутствие противоречий не считается доказательством.
+
+## Product и official brief
+
+| Требование | Авторитетное доказательство | Вывод |
+|---|---|---|
+| Зона Social & Human Capital / Civic Rights & Literacy | `docs/reference/Social-and-Human-Capital.pdf`, `docs/hackathon-alignment.md` | Доказано |
+| Один пользователь: иногородний студент 18–22 | README, UI и pitch используют одну персону | Доказано как product scope |
+| Реальная повторяющаяся боль / CustDev | `docs/research/evidence-matrix.csv` содержит только `TEAM INPUT REQUIRED` | **Не доказано** |
+| Один момент: проверка договора до подписи | upload/report/next-action flow и 3-minute demo | Доказано |
+| Работающий код, не Figma | Docker runtime + Playwright загружает настоящий PDF | Доказано |
+
+## MVP capability
+
+| Требование | Доказательство | Вывод |
+|---|---|---|
+| PDF/DOCX validation и parsing | parser/validation tests, реальный PDF E2E | Доказано |
+| OCR-safe failure | `ocr_required` unit/API tests | Доказано; OCR не реализован |
+| RU/KZ clause handling | language/extractor tests + mixed fixture | Доказано в рамках fixture set |
+| Риски, простое объяснение, следующий шаг | rule/orchestrator tests и report UI | Доказано |
+| Фрагмент договора и официальный источник | grounding tests, citation panel, Adilet links | Доказано |
+| Grounded Q&A и отказ вне evidence | API/frontend/E2E tests | Доказано |
+| Сообщение арендодателю | API/frontend/E2E tests | Доказано |
+| Privacy masking до provider | capture test с raw ИИН + Docker log scan | Доказано |
+| Persistence и приватный доступ | PostgreSQL schema/upsert tests, token hash/constant-time API tests | Доказано |
+
+## AI/RAG и evaluation
+
+Артефакт: `docs/evaluation-results.json`, создаётся `make evaluate`.
+
+| Gate | Результат | Вывод |
+|---|---:|---|
+| Clause-family micro-recall ≥0.90 | 0.9231, 24/26 | Проходит на 3 synthetic fixtures |
+| Retrieval hit@5 ≥0.90 | 1.0, 20/20 | Проходит на labelled RU queries |
+| High-priority citation coverage =1 | 1.0, 3/3 | Проходит |
+| Finding clause-evidence rate =1 | 1.0, 7/7 | Проходит |
+| Deterministic in-process p95 <2000 ms | Точное значение в evaluation JSON, 15 samples | Проходит; не end-to-end latency |
+| Real-contract/lawyer-reviewed accuracy | Нет dataset/review | **Не доказано** |
+
+Overall citation coverage 5/7 не является failure: два attention-вывода основаны на явной
+односторонней формулировке договора, а в curated corpus нет прямой нормы. Система не подставляет
+нерелевантную citation; обязательный gate применяется к high-priority findings.
+
+## Engineering и UX gates
+
+| Gate | Свежий результат | Вывод |
+|---|---:|---|
+| Backend tests | 120/120 | Проходит |
+| Frontend tests | 22/22 | Проходит |
+| Browser E2E | 2/2 | Проходит |
+| Accessibility | Axe: no serious/critical на landing и report | Проходит в заявленном scope |
+| Static quality | Ruff, strict mypy, ESLint, TypeScript | Проходит |
+| Production build | Next.js build | Проходит |
+| Containers | PostgreSQL/API/web healthy | Проходит |
+| Internal Markdown links | 17/17 после добавления этого отчёта | Проходит |
+| Secrets/logs | credential-pattern и Docker raw-data scans | Проходит в выполненном scope |
+
+## Submission artifacts
+
+| Deliverable | Состояние | Вывод |
+|---|---|---|
+| README + setup/architecture/safety | Есть, команды проверены | Готово |
+| Pitch PDF ≤12 | 11 страниц, 16:9, визуально проверен | Готово локально |
+| Demo script ≤3:00 | Тайминг 0:00–3:00 + checklist | Готово |
+| Публичный GitHub repository | `origin` отсутствует | **Не готово** |
+| Public demo video/live URL | URL отсутствует | **Не готово** |
+| Team names/roles | Данные не предоставлены | **Не готово** |
+
+## Итог
+
+Продуктовая и техническая часть MVP доказана в заявленном synthetic/curated scope. Полная
+готовность к отправке **не доказана**, пока команда не предоставит реальные CustDev-данные и
+team details, не подтвердит public repository target и не опубликует доступный demo URL.

@@ -29,6 +29,7 @@
 ```bash
 pnpm verify
 make docs-check
+make evaluate
 make pitch
 make e2e
 docker compose config --quiet
@@ -39,11 +40,13 @@ git diff --check
 
 Зафиксированный результат 17 июля 2026:
 
-- 118/118 backend tests;
+- 120/120 backend tests;
 - 22/22 frontend tests;
 - Ruff, ESLint, strict mypy и TypeScript — без ошибок;
 - Next.js production build — успешен;
 - 20/20 labelled retrieval queries находят ожидаемый source в top-5;
+- clause-family micro-recall 0.9231, high-priority citation coverage 1.0, grounded clause evidence
+  1.0; точный in-process p95 за 15 запусков зафиксирован в `docs/evaluation-results.json`;
 - 2/2 Playwright journeys — основной путь и Axe-аудит landing/report;
 - PostgreSQL, API и web — `healthy`;
 - 14/14 внутренних Markdown-ссылок существуют;
@@ -52,7 +55,7 @@ git diff --check
 ## Контрольные SHA-256
 
 ```text
-e3307e465c3a270abe5900e8bc7773914fc36e938814a21074d5f3e2fc4e9775  pitch/QADAM_AI_Pitch_Deck.pdf
+abb26f8cfac670263a106827017d5f4d9b1b33a323755c472826386f3584ca48  pitch/QADAM_AI_Pitch_Deck.pdf
 c79b7ead485644323b778555719214574dc9040092a79ada9db329b10b21f3e8  demo/contracts/qadam-risky-contract.pdf
 260cf13afe3215cc65de844b91679267712023a4b8111c933127a684093b7f81  docs/reference/Social-and-Human-Capital.pdf
 ```
