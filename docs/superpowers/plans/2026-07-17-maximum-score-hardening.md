@@ -147,6 +147,11 @@ RU_ACTIONS = {
     ClauseType.LANDLORD_ACCESS: "Как исправить условие о доступе арендодателя?",
     ClauseType.REPAIRS: "Как уточнить обязанности по ремонту?",
 }
+FACT_ORDER = (
+    ClauseType.DEPOSIT, ClauseType.RENT, ClauseType.TERM, ClauseType.PROPERTY,
+    ClauseType.UTILITIES, ClauseType.LANDLORD_ACCESS, ClauseType.OCCUPANCY,
+    ClauseType.REPAIRS, ClauseType.TERMINATION, ClauseType.RENT_CHANGE,
+)
 
 
 def build_question_suggestions(
@@ -159,7 +164,10 @@ def build_question_suggestions(
         template = RU_ACTIONS.get(item.category)
         if template and item.clause is not None and template not in result:
             result.append(template)
-    for category in dict.fromkeys(item.type for item in clauses):
+    available = {item.type for item in clauses}
+    for category in FACT_ORDER:
+        if category not in available:
+            continue
         template = facts.get(category)
         if template and template not in result:
             result.append(template)
