@@ -7,6 +7,7 @@ import type { QuestionAnswer } from "@/lib/api-client";
 
 const citedAnswer: QuestionAnswer = {
   answer: "По договору срок возврата депозита не указан.",
+  mode: "document",
   supported: true,
   confidence: 0.86,
   evidence: [
@@ -29,14 +30,26 @@ const citedAnswer: QuestionAnswer = {
 };
 
 describe("QuestionPanel", () => {
-  it("offers focused suggested questions", async () => {
+  it("offers only report-specific suggested questions", async () => {
     const user = userEvent.setup();
-    render(<QuestionPanel analysisId="analysis-1" onAsk={vi.fn()} />);
+    render(
+      <QuestionPanel
+        analysisId="analysis-1"
+        onAsk={vi.fn()}
+        suggestions={["Какая ежемесячная плата?"]}
+      />,
+    );
 
-    await user.click(screen.getByRole("button", { name: "Когда вернут депозит?" }));
+    await user.click(screen.getByRole("button", { name: "Какая ежемесячная плата?" }));
 
-    expect(screen.getByLabelText("Вопрос по договору")).toHaveValue("Когда вернут депозит?");
-    expect(screen.getByRole("button", { name: "Кто оплачивает ремонт?" })).toBeVisible();
+    expect(screen.getByLabelText("Вопрос по договору")).toHaveValue("Какая ежемесячная плата?");
+    expect(screen.queryByRole("button", { name: "Кто оплачивает ремонт?" })).not.toBeInTheDocument();
+  });
+
+  it("hides suggestion controls when the report has no grounded templates", () => {
+    render(<QuestionPanel analysisId="analysis-1" onAsk={vi.fn()} suggestions={[]} />);
+
+    expect(screen.queryByLabelText("Примеры вопросов")).not.toBeInTheDocument();
   });
 
   it("keeps the submit label while pending and renders a cited answer", async () => {
@@ -45,7 +58,7 @@ describe("QuestionPanel", () => {
     const pending = new Promise<QuestionAnswer>((done) => {
       resolve = done;
     });
-    render(<QuestionPanel analysisId="analysis-1" onAsk={() => pending} />);
+    render(<QuestionPanel analysisId="analysis-1" onAsk={() => pending} suggestions={[]} />);
     await user.type(screen.getByLabelText("Вопрос по договору"), "Когда вернут депозит?");
     await user.click(screen.getByRole("button", { name: "Получить ответ" }));
 
@@ -71,8 +84,10 @@ describe("QuestionPanel", () => {
     render(
       <QuestionPanel
         analysisId="analysis-1"
+        suggestions={[]}
         onAsk={vi.fn().mockResolvedValue({
           answer: "Не могу подтвердить ответ материалами договора.",
+          mode: "unsupported",
           supported: false,
           confidence: 0,
           evidence: [],
@@ -87,11 +102,31 @@ describe("QuestionPanel", () => {
     expect(screen.getByText("Ответ не найден в тексте договора")).toBeVisible();
   });
 
+  it("labels grounded finding actions separately from document facts", async () => {
+    const user = userEvent.setup();
+    render(
+      <QuestionPanel
+        analysisId="analysis-1"
+        suggestions={[]}
+        onAsk={vi.fn().mockResolvedValue({
+          ...citedAnswer,
+          answer: "1. Депозит: Зафиксируйте срок возврата.",
+          mode: "action",
+        })}
+      />,
+    );
+    await user.type(screen.getByLabelText("Вопрос по договору"), "Как решить проблемы?");
+    await user.click(screen.getByRole("button", { name: "Получить ответ" }));
+
+    expect(await screen.findByText("Действия основаны на найденных пунктах")).toBeVisible();
+  });
+
   it("uses a block label when the source has no page number", async () => {
     const user = userEvent.setup();
     render(
       <QuestionPanel
         analysisId="analysis-1"
+        suggestions={[]}
         onAsk={vi.fn().mockResolvedValue({
           ...citedAnswer,
           evidence: [{ ...citedAnswer.evidence[0], blockIndex: 2, page: null }],
@@ -107,7 +142,7 @@ describe("QuestionPanel", () => {
   it("recovers after a network error", async () => {
     const user = userEvent.setup();
     const onAsk = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue(citedAnswer);
-    render(<QuestionPanel analysisId="analysis-1" onAsk={onAsk} />);
+    render(<QuestionPanel analysisId="analysis-1" onAsk={onAsk} suggestions={[]} />);
     await user.type(screen.getByLabelText("Вопрос по договору"), "Когда вернут депозит?");
 
     await user.click(screen.getByRole("button", { name: "Получить ответ" }));

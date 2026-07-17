@@ -106,7 +106,7 @@ export function ReportView({ onRetry, report }: ReportViewProps) {
         <CitationPanel citations={citations} />
       </div>
       <section className="report__tools" aria-label="Помощь по отчёту">
-        <QuestionPanel analysisId={report.id} />
+        <QuestionPanel analysisId={report.id} suggestions={report.questionSuggestions} />
         {findings.length ? (
           <div className="negotiation-launcher">
             <p className="eyebrow">Подготовьтесь к разговору</p>

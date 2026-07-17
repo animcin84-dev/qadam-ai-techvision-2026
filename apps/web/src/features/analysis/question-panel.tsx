@@ -12,18 +12,19 @@ import {
   readAnalysisToken,
 } from "@/lib/api-client";
 
-const suggestions = [
-  "Когда вернут депозит?",
-  "Кто оплачивает ремонт?",
-  "Может ли хозяин повысить цену?",
-];
-
 interface QuestionPanelProps {
   analysisId: string;
+  suggestions: string[];
   onAsk?: (question: string) => Promise<QuestionAnswer>;
 }
 
-export function QuestionPanel({ analysisId, onAsk }: QuestionPanelProps) {
+const answerTitles: Record<QuestionAnswer["mode"], string> = {
+  document: "Ответ подтверждён текстом договора",
+  action: "Действия основаны на найденных пунктах",
+  unsupported: "Ответ не найден в тексте договора",
+};
+
+export function QuestionPanel({ analysisId, onAsk, suggestions }: QuestionPanelProps) {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<QuestionAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -69,13 +70,15 @@ export function QuestionPanel({ analysisId, onAsk }: QuestionPanelProps) {
         <p>Ответ ограничен условиями договора и найденными официальными источниками.</p>
       </div>
 
-      <div className="suggestions" aria-label="Примеры вопросов">
-        {suggestions.map((suggestion) => (
-          <button key={suggestion} onClick={() => setQuestion(suggestion)} type="button">
-            {suggestion}
-          </button>
-        ))}
-      </div>
+      {suggestions.length ? (
+        <div className="suggestions" aria-label="Примеры вопросов">
+          {suggestions.map((suggestion) => (
+            <button key={suggestion} onClick={() => setQuestion(suggestion)} type="button">
+              {suggestion}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <form className="question-form" onSubmit={handleSubmit}>
         <label htmlFor="contract-question">Вопрос по договору</label>
@@ -103,12 +106,13 @@ export function QuestionPanel({ analysisId, onAsk }: QuestionPanelProps) {
         </p>
       ) : null}
       {answer ? (
-        <div className={`question-answer ${answer.supported ? "" : "question-answer--limited"}`}>
+        <div
+          aria-live="polite"
+          className={`question-answer ${answer.mode === "unsupported" ? "question-answer--limited" : ""}`}
+        >
           <strong>
             <Icon icon={SearchCheck} size={18} />
-            {answer.supported
-              ? "Ответ подтверждён текстом договора"
-              : "Ответ не найден в тексте договора"}
+            {answerTitles[answer.mode]}
           </strong>
           <p>{answer.answer}</p>
           {answer.evidence.map((item) => (

@@ -100,6 +100,7 @@ describe("getAnalysis", () => {
             },
           ],
           missing_terms: ["utilities"],
+          question_suggestions: ["Как изменить условие о депозите?"],
           failure_code: null,
           severity_counts: { high: 1, attention: 0, info: 0 },
         }),
@@ -117,6 +118,7 @@ describe("getAnalysis", () => {
       expect.objectContaining({ headers: { "X-Analysis-Token": "private-token" } }),
     );
     expect(report.missingTerms).toEqual(["utilities"]);
+    expect(report.questionSuggestions).toEqual(["Как изменить условие о депозите?"]);
     expect(report.findings[0].landlordQuestion).toBe("Когда вернёте депозит?");
     expect(report.findings[0].clause?.pageStart).toBe(2);
     expect(report.findings[0].citations[0].sourceId).toBe("civil-552");
@@ -135,6 +137,7 @@ describe("report interactions", () => {
         new Response(
           JSON.stringify({
             answer: "Ответ по договору",
+            mode: "document",
             supported: true,
             confidence: 0.86,
             evidence: [
@@ -170,6 +173,7 @@ describe("report interactions", () => {
     const message = await createNegotiation("analysis-1", "token-1", "finding-1", "polite");
 
     expect(answer.citations[0].sourceId).toBe("civil-552");
+    expect(answer.mode).toBe("document");
     expect(answer.confidence).toBe(0.86);
     expect(answer.evidence[0]).toEqual({
       blockIndex: 0,

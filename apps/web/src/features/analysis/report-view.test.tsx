@@ -11,6 +11,7 @@ const report: AnalysisReport = {
   status: "completed",
   language: "ru",
   summary: "Найдено: высокий приоритет — 1, требует внимания — 1.",
+  questionSuggestions: ["Как изменить условие о депозите?"],
   missingTerms: ["utilities"],
   failureCode: null,
   severityCounts: { high: 1, attention: 1, info: 1 },
@@ -99,6 +100,8 @@ describe("ReportView", () => {
     const officialLink = screen.getAllByRole("link", { name: /Статья 552/ })[0];
     expect(officialLink).toHaveAttribute("href", "https://adilet.zan.kz/rus/docs/K990000409_");
     expect(officialLink).toHaveAttribute("target", "_blank");
+    expect(screen.getByRole("button", { name: "Как изменить условие о депозите?" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Кто оплачивает ремонт?" })).not.toBeInTheDocument();
   });
 
   it("names missing terms and does not equate an empty report with legal safety", () => {
