@@ -52,6 +52,9 @@ security-check:
 release-check:
 	python scripts/check_release.py
 
+fallback-demo:
+	python -m scripts.create_fallback_demo
+
 up: demo-documents
 	docker compose up -d --build
 

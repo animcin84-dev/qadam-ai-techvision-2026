@@ -54,6 +54,7 @@
       "path": "release/QADAM_AI_fallback_demo.mp4",
       "kind": "video",
       "required": true,
+      "sha256": "2f0762127119b9b1a9bcc3b3a40d13fd99bf5e1c6892563e47c46375ffc1e8e0",
       "max_duration_seconds": 180,
       "video_streams": 1,
       "video_codec": "h264",
@@ -64,7 +65,8 @@
     {
       "path": "release/fallback-demo-manifest.json",
       "kind": "file",
-      "required": true
+      "required": true,
+      "sha256": "2abae8afdd41ce8448fe7700006f3de21583c0f911da961c263c73f9412ef70f"
     }
   ],
   "public_urls": [
