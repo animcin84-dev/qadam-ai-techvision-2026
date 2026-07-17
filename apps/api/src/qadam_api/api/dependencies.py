@@ -19,7 +19,9 @@ from qadam_api.settings import get_settings
 def get_repository() -> AnalysisRepository:
     settings = get_settings()
     if settings.database_url:
-        return PostgresRepository.from_url(settings.database_url)
+        repository = PostgresRepository.from_url(settings.database_url)
+        repository.create_schema()
+        return repository
     return InMemoryRepository()
 
 

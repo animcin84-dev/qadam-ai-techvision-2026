@@ -6,7 +6,17 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, create_engine, select
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    create_engine,
+    delete,
+    select,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.engine import Engine
@@ -126,7 +136,7 @@ class PostgresRepository:
     def save_analysis(self, record: AnalysisRecord) -> None:
         report = record.report
         with self._sessions.begin() as session:
-            session.add(
+            session.merge(
                 AnalysisRow(
                     id=report.id,
                     status=report.status.value,
@@ -136,12 +146,20 @@ class PostgresRepository:
                     created_at=record.created_at,
                 )
             )
-            session.add(
-                DocumentRow(
-                    analysis_id=report.id,
-                    checksum_sha256=record.document_checksum,
-                )
+            document = session.scalar(
+                select(DocumentRow).where(DocumentRow.analysis_id == report.id)
             )
+            if document is None:
+                session.add(
+                    DocumentRow(
+                        analysis_id=report.id,
+                        checksum_sha256=record.document_checksum,
+                    )
+                )
+            else:
+                document.checksum_sha256 = record.document_checksum
+            session.execute(delete(ClauseRow).where(ClauseRow.analysis_id == report.id))
+            session.execute(delete(FindingRow).where(FindingRow.analysis_id == report.id))
             self._add_findings(session, report)
 
     @staticmethod

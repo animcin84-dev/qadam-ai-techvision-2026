@@ -3,6 +3,8 @@ from io import BytesIO
 import fitz
 from fastapi.testclient import TestClient
 
+from qadam_api.api.dependencies import get_orchestrator
+
 
 def _short_pdf() -> bytes:
     document = fitz.open()
@@ -26,7 +28,7 @@ def test_upload_returns_accepted_analysis_and_private_access_token(client: TestC
     )
 
     assert response.status_code == 202
-    assert response.json()["status"] == "completed"
+    assert response.json()["status"] == "queued"
     assert response.json()["analysis_id"]
     assert len(response.json()["access_token"]) >= 32
     assert "filename" not in response.json()
@@ -78,5 +80,49 @@ def test_ocr_required_is_a_recoverable_analysis_failure(client: TestClient) -> N
     )
 
     assert response.status_code == 202
-    assert payload["status"] == "failed"
+    assert payload["status"] == "queued"
     assert report.json()["failure_code"] == "ocr_required"
+
+
+def test_browser_origin_can_preflight_contract_upload(client: TestClient) -> None:
+    response = client.options(
+        "/api/v1/analyses",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type,x-analysis-token",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
+    assert "x-analysis-token" in response.headers["access-control-allow-headers"].casefold()
+
+
+def test_unexpected_pipeline_failure_becomes_safe_pollable_state(client: TestClient) -> None:
+    from docx import Document
+
+    class RaisingOrchestrator:
+        def analyze(self, upload: object, *, on_stage: object = None) -> object:
+            raise RuntimeError("/private/server/path must never escape")
+
+    client.app.dependency_overrides[get_orchestrator] = RaisingOrchestrator
+    document = Document()
+    document.add_paragraph("Договор аренды квартиры")
+    buffer = BytesIO()
+    document.save(buffer)
+
+    accepted = client.post(
+        "/api/v1/analyses",
+        files={"file": ("contract.docx", buffer.getvalue())},
+    )
+    payload = accepted.json()
+    report = client.get(
+        f"/api/v1/analyses/{payload['analysis_id']}",
+        headers={"X-Analysis-Token": payload["access_token"]},
+    )
+
+    assert accepted.status_code == 202
+    assert report.json()["status"] == "failed"
+    assert report.json()["failure_code"] == "internal_error"
+    assert "/private/server/path" not in report.text

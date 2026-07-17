@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="QADAM_", env_file=".env", extra="ignore")
 
     environment: str = "development"
+    allowed_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     database_url: str | None = None
     legal_corpus_path: Path = PROJECT_ROOT / "corpus/legal"
     llm_base_url: str | None = None

@@ -6,15 +6,16 @@ import hashlib
 import secrets
 from datetime import UTC, datetime
 from typing import Annotated
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, File, Header, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Header, UploadFile, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from qadam_api.analysis.orchestrator import AnalysisOrchestrator
+from qadam_api.analysis.orchestrator import AnalysisOrchestrator, PipelineStage
 from qadam_api.api.dependencies import get_orchestrator, get_repository
 from qadam_api.api.problem import problem
+from qadam_api.documents.types import ValidatedUpload
 from qadam_api.documents.validation import UploadValidationError, validate_upload
 from qadam_api.domain import AnalysisReport, AnalysisStatus, Finding
 from qadam_api.repositories.base import AnalysisRecord, AnalysisRepository
@@ -57,9 +58,67 @@ def require_record(
     return record
 
 
+def _run_analysis(
+    *,
+    analysis_id: UUID,
+    upload: ValidatedUpload,
+    repository: AnalysisRepository,
+    orchestrator: AnalysisOrchestrator,
+    access_token_hash: str,
+    created_at: datetime,
+) -> None:
+    def save_stage(stage: PipelineStage) -> None:
+        if stage in {PipelineStage.COMPLETED, PipelineStage.FAILED}:
+            return
+        current_status = (
+            AnalysisStatus.EXTRACTING
+            if stage
+            in {
+                PipelineStage.EXTRACTING_TEXT,
+                PipelineStage.MASKING_PERSONAL_DATA,
+            }
+            else AnalysisStatus.ANALYZING
+        )
+        repository.save_analysis(
+            AnalysisRecord(
+                report=AnalysisReport(
+                    id=analysis_id,
+                    status=current_status,
+                    language="ru",
+                    summary="Анализируем условия и проверяем основания.",
+                ),
+                access_token_hash=access_token_hash,
+                document_checksum=upload.checksum_sha256,
+                created_at=created_at,
+            )
+        )
+
+    try:
+        report = orchestrator.analyze(upload, on_stage=save_stage).model_copy(
+            update={"id": analysis_id}
+        )
+    except Exception:
+        report = AnalysisReport(
+            id=analysis_id,
+            status=AnalysisStatus.FAILED,
+            language="ru",
+            summary="Не удалось завершить анализ. Загрузите документ ещё раз.",
+            failure_code="internal_error",
+        )
+    repository.save_analysis(
+        AnalysisRecord(
+            report=report,
+            access_token_hash=access_token_hash,
+            document_checksum=upload.checksum_sha256,
+            created_at=created_at,
+        )
+    )
+
+
 @router.post("", response_model=AcceptedAnalysis, status_code=status.HTTP_202_ACCEPTED)
 async def create_analysis(
     file: Annotated[UploadFile, File()],
+    background_tasks: BackgroundTasks,
     repository: Annotated[AnalysisRepository, Depends(get_repository)],
     orchestrator: Annotated[AnalysisOrchestrator, Depends(get_orchestrator)],
 ) -> AcceptedAnalysis | JSONResponse:
@@ -75,20 +134,36 @@ async def create_analysis(
             detail=str(error),
         )
 
-    report = orchestrator.analyze(upload)
+    analysis_id = uuid4()
     access_token = secrets.token_urlsafe(32)
+    access_token_hash = token_digest(access_token)
+    created_at = datetime.now(UTC)
     repository.save_analysis(
         AnalysisRecord(
-            report=report,
-            access_token_hash=token_digest(access_token),
+            report=AnalysisReport(
+                id=analysis_id,
+                status=AnalysisStatus.QUEUED,
+                language="ru",
+                summary="Договор принят и ожидает анализа.",
+            ),
+            access_token_hash=access_token_hash,
             document_checksum=upload.checksum_sha256,
-            created_at=datetime.now(UTC),
+            created_at=created_at,
         )
     )
+    background_tasks.add_task(
+        _run_analysis,
+        analysis_id=analysis_id,
+        upload=upload,
+        repository=repository,
+        orchestrator=orchestrator,
+        access_token_hash=access_token_hash,
+        created_at=created_at,
+    )
     return AcceptedAnalysis(
-        analysis_id=report.id,
+        analysis_id=analysis_id,
         access_token=access_token,
-        status=report.status,
+        status=AnalysisStatus.QUEUED,
     )
 
 
