@@ -10,9 +10,11 @@ from fastapi import APIRouter, Depends, Header
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from qadam_api.api.dependencies import get_repository
+from qadam_api.analysis.document_qa import DocumentQuestionAnswerer
+from qadam_api.api.dependencies import get_question_answerer, get_repository
 from qadam_api.api.problem import problem
 from qadam_api.api.routes.analyses import require_record
+from qadam_api.documents.privacy import mask_personal_data
 from qadam_api.domain import Citation, ClauseType
 from qadam_api.repositories.base import AnalysisRepository, QuestionRecord
 
@@ -36,7 +38,16 @@ class QuestionRequest(BaseModel):
 class QuestionAnswer(BaseModel):
     answer: str
     supported: bool
+    confidence: float = Field(ge=0.0, le=1.0)
+    evidence: list[DocumentEvidenceResponse]
     citations: list[Citation]
+
+
+class DocumentEvidenceResponse(BaseModel):
+    block_index: int
+    page: int | None
+    excerpt: str
+    score: float
 
 
 class NegotiationRequest(BaseModel):
@@ -63,37 +74,65 @@ def ask_question(
     analysis_id: UUID,
     payload: QuestionRequest,
     repository: Annotated[AnalysisRepository, Depends(get_repository)],
+    answerer: Annotated[DocumentQuestionAnswerer, Depends(get_question_answerer)],
     token: Annotated[str | None, Header(alias="X-Analysis-Token")] = None,
 ) -> QuestionAnswer | JSONResponse:
     record = require_record(analysis_id=analysis_id, token=token, repository=repository)
     if isinstance(record, JSONResponse):
         return record
 
-    categories = _matching_categories(payload.question)
-    findings = [item for item in record.report.findings if item.category in categories]
-    if not findings:
+    grounded = answerer.answer(payload.question, record.evidence, record.report)
+    if grounded is None:
         answer = QuestionAnswer(
             answer=(
-                "Не могу подтвердить ответ по этому вопросу материалами договора. "
-                "Задайте вопрос об условиях загруженного договора найма."
+                "Не нашёл подтверждение в тексте загруженного договора. "
+                "Спросите о явно указанном условии, сумме, сроке или обязанности сторон."
             ),
             supported=False,
+            confidence=0.0,
+            evidence=[],
             citations=[],
         )
     else:
-        finding = findings[0]
+        categories = _matching_categories(payload.question)
+        related_findings = [
+            finding
+            for finding in record.report.findings
+            if finding.category in categories
+            and finding.clause is not None
+            and any(
+                finding.clause.span.block_start
+                <= match.block.source_block_index
+                <= finding.clause.span.block_end
+                for match in grounded.evidence
+            )
+        ]
+        legal_citations = list(
+            {
+                citation.source_id: citation
+                for finding in related_findings
+                for citation in finding.citations
+            }.values()
+        )
         answer = QuestionAnswer(
-            answer=(
-                f"{finding.title}. По договору: {finding.explanation} "
-                f"Следующий шаг: {finding.action}"
-            ),
+            answer=grounded.answer,
             supported=True,
-            citations=finding.citations,
+            confidence=grounded.confidence,
+            evidence=[
+                DocumentEvidenceResponse(
+                    block_index=match.block.block_index,
+                    page=match.block.page_number,
+                    excerpt=match.block.text[:600],
+                    score=match.score,
+                )
+                for match in grounded.evidence
+            ],
+            citations=legal_citations,
         )
     repository.save_question(
         QuestionRecord.create(
             analysis_id=analysis_id,
-            question=payload.question,
+            question=mask_personal_data(payload.question).masked_text,
             supported=answer.supported,
         )
     )

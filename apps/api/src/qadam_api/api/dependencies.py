@@ -6,6 +6,10 @@ from functools import lru_cache
 
 import httpx
 
+from qadam_api.analysis.document_qa import (
+    DeterministicQuestionProvider,
+    DocumentQuestionAnswerer,
+)
 from qadam_api.analysis.orchestrator import AnalysisOrchestrator
 from qadam_api.legal.corpus import load_corpus
 from qadam_api.legal.retriever import HybridRetriever
@@ -58,3 +62,10 @@ def get_orchestrator() -> AnalysisOrchestrator:
         ),
         explanation_provider=build_explanation_provider(settings),
     )
+
+
+@lru_cache
+def get_question_answerer() -> DocumentQuestionAnswerer:
+    """Build the offline evidence-first document question service."""
+
+    return DocumentQuestionAnswerer(DeterministicQuestionProvider())
