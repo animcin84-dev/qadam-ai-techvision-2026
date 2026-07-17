@@ -50,7 +50,7 @@
 
 «Внутри — parser, privacy masking, 14 типов условий, risk rules, hybrid legal retrieval,
 structured provider и отдельные grounding gates для правовых выводов и вопросов к документу. MVP
-проверен 143 backend и 23 frontend тестами, 20 из 20 legal-retrieval queries и двумя Docker E2E,
+проверен 143 backend и 23 frontend тестами, 20 из 20 legal-retrieval queries и тремя Docker E2E,
 включая вопросы по новому challenge-договору. QADAM — понятный следующий шаг до подписи».
 
 На экране: финальный кадр отчёта или слайд 9 pitch deck. Остановить запись ровно до 3:00.

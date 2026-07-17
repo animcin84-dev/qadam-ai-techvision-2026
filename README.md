@@ -119,8 +119,8 @@ make e2e
 ```
 
 Текущий проверяемый набор: 143 backend tests, 23 frontend component/client tests, 20
-labelled legal-retrieval queries и два Playwright-сценария через настоящие синтетические PDF,
-включая Q&A по ранее не использованным фактам challenge-договора. Порог legal retrieval
+labelled legal-retrieval queries и три Playwright-сценария: Axe-аудит, полный пользовательский
+путь и Q&A по ранее не использованным фактам challenge-договора. Порог legal retrieval
 hit@5 — `≥0.90`; все 20 текущих запросов находят ожидаемый официальный фрагмент в top-5.
 Воспроизводимый [evaluation report](docs/evaluation-results.json) дополнительно измеряет три demo
 договора: micro-recall семейств клауз 0.9231, high-priority citation coverage 1.0 и отдельный

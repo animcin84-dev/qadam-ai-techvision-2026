@@ -31,7 +31,7 @@ job-to-be-done — за 3–5 минут превратить уже получ�
 |---|---|---|
 | Research depth, relevance, novelty — 10 | CustDev, конкретная боль, оправданное применение технологии | Официальная статистика, narrowly scoped persona/JTBD, evidence matrix, non-leading interview guide, explicit unverified slots, competitor gap в pitch |
 | Engineering and architecture — 10 | Чистота, модульность, schema; для AI — custom chains, не пустая API wrapper | Parser → masking → taxonomy → rules → hybrid retrieval → rerank → structured provider → grounding; repository protocol; PostgreSQL schema; OpenAPI; strict types |
-| Technical validation and iteration — 10 | Полнота MVP и история коммитов | TDD-коммиты с 143 backend + 23 frontend tests, 20 legal-retrieval queries, deterministic demo files и два Docker Playwright E2E, включая Q&A по challenge-договору |
+| Technical validation and iteration — 10 | Полнота MVP и история коммитов | TDD-коммиты с 143 backend + 23 frontend tests, 20 legal-retrieval queries, deterministic demo files и три Docker Playwright E2E: Axe, полный journey и Q&A по challenge-договору |
 
 ## Честные незакрытые командные поля
 

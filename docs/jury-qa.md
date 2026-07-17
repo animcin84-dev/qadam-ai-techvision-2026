@@ -117,7 +117,7 @@ challenge-договор и реально спрашивает о Карага�
 - 20/20 labelled retrieval queries находят ожидаемый официальный фрагмент в top-5;
 - micro-recall семейств клауз — 0.9231;
 - high-priority citation coverage — 1.0;
-- два Playwright сценария: основной journey с Axe-аудитом и Q&A по challenge-договору.
+- три Playwright-теста: Axe-аудит, основной journey и Q&A по challenge-договору.
 
 Команда может повторить их через `pnpm verify`, `make evaluate` и `make e2e`.
 [Evaluation JSON](evaluation-results.json) честно отделяет in-process latency от HTTP, PostgreSQL и

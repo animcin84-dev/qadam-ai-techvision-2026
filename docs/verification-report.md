@@ -50,7 +50,7 @@ Overall citation coverage 5/7 не является failure: два attention-в
 |---|---:|---|
 | Backend tests | 143/143 | Проходит |
 | Frontend tests | 23/23 | Проходит |
-| Browser E2E | 2/2 | Проходит |
+| Browser E2E | 3/3 | Проходит |
 | Accessibility | Axe: no serious/critical на landing и report | Проходит в заявленном scope |
 | Static quality | Ruff, strict mypy, ESLint, TypeScript | Проходит |
 | Production build | Next.js build | Проходит |

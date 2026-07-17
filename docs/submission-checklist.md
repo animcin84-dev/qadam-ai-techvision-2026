@@ -56,7 +56,7 @@ git diff --check
 - 20/20 labelled retrieval queries находят ожидаемый source в top-5;
 - clause-family micro-recall 0.9231, high-priority citation coverage 1.0, grounded clause evidence
   1.0; точный in-process p95 за 15 запусков зафиксирован в `docs/evaluation-results.json`;
-- 2/2 Playwright journeys — основной путь с Axe-аудитом и Q&A по challenge-договору;
+- 3/3 Playwright tests — Axe-аудит, основной путь и Q&A по challenge-договору;
 - PostgreSQL, API и web — `healthy`;
 - 10/10 release artifacts; fallback — 48.000 секунд, H.264 1920×1080, no audio;
 - 33/33 внутренних Markdown-ссылки существуют;
