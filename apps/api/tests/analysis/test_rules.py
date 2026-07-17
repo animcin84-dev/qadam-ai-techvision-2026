@@ -68,6 +68,21 @@ def test_flags_tenant_funded_capital_repairs_as_high() -> None:
     )
 
 
+def test_does_not_confuse_tenant_minor_repairs_with_landlord_capital_repairs() -> None:
+    matches = evaluate_rules(
+        [
+            clause(
+                ClauseType.REPAIRS,
+                "Текущий мелкий ремонт выполняет арендатор. "
+                "Капитальный ремонт выполняет арендодатель за свой счёт, "
+                "если повреждение не причинено арендатором.",
+            )
+        ]
+    )
+
+    assert "tenant_pays_capital_repairs" not in {match.rule_id for match in matches}
+
+
 def test_flags_missing_property_identity_as_high() -> None:
     matches = evaluate_rules([clause(ClauseType.RENT, "Арендная плата составляет 180 000 тенге.")])
 

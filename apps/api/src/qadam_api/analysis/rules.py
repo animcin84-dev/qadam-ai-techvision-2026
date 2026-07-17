@@ -51,6 +51,24 @@ def _match(
     )
 
 
+def _tenant_pays_major_repairs(text: str) -> bool:
+    """Keep minor tenant repairs separate from landlord-funded capital repairs."""
+    scope = re.compile(
+        r"капитальн|любой\s+ремонт|күрделі\s+жөндеу|кез\s+келген\s+жөндеу",
+        re.IGNORECASE,
+    )
+    assignment = re.compile(
+        r"\b(?:арендатор|наниматель|жалға\s+алушы)\b.{0,45}"
+        r"(?:оплачивает|выполняет|төлейді|орындайды)|"
+        r"(?:оплачивает|выполняет|төлейді|орындайды).{0,45}"
+        r"\b(?:арендатор|наниматель|жалға\s+алушы)\b|"
+        r"(?:за\s+сч[её]т\s+(?:арендатора|нанимателя)|жалға\s+алушының\s+есебінен)",
+        re.IGNORECASE,
+    )
+    sentences = re.split(r"(?<=[.!?;])\s+|\n+", text)
+    return any(scope.search(sentence) and assignment.search(sentence) for sentence in sentences)
+
+
 def evaluate_rules(clauses: list[Clause]) -> list[RuleMatch]:
     """Evaluate source clauses without making unsupported legal conclusions."""
 
@@ -174,13 +192,7 @@ def evaluate_rules(clauses: list[Clause]) -> list[RuleMatch]:
             )
 
     for repairs in by_type.get(ClauseType.REPAIRS, []):
-        tenant_pays = re.search(
-            r"(?:арендатор|наниматель).{0,35}(?:оплачивает|выполняет)|"
-            r"(?:за\s+счет\s+арендатора)|(?:любой\s+ремонт)",
-            repairs.text,
-            re.IGNORECASE,
-        )
-        if re.search(r"капитальн", repairs.text, re.IGNORECASE) and tenant_pays:
+        if _tenant_pays_major_repairs(repairs.text):
             matches.append(
                 _match(
                     rule_id="tenant_pays_capital_repairs",
