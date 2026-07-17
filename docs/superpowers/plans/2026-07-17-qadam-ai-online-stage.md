@@ -254,7 +254,7 @@ Use heading patterns, keyword families, neighbor-block context, and typed fact e
 
 Run: `cd apps/api && uv run pytest tests/analysis/test_clause_extractor.py -q`
 
-Run: `cd apps/api && uv run python -m qadam_api.analysis.clause_extractor ../../../demo/contracts/qadam-risky-contract.txt`
+Run: `cd apps/api && uv run python -m qadam_api.analysis.clause_extractor ../../demo/contracts/qadam-risky-contract.txt`
 
 Expected: JSON containing rent, deposit, utilities, repairs, termination, occupancy, and landlord-access clauses.
 
@@ -683,4 +683,3 @@ Commit: `release: prepare Tech Vision 2026 online submission`
 Tag: `online-stage-v1.0.0`
 
 Expected final state: clean tracked worktree, passing verification gate, public repository accessible, pitch deck at most 12 slides, and a complete three-minute demo package.
-
