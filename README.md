@@ -163,6 +163,8 @@ OpenAPI доступен по `/docs` и `/openapi.json`.
   [`QADAM_AI_Pitch_Deck.html`](pitch/QADAM_AI_Pitch_Deck.html).
 - [Трёхминутный demo script](docs/demo-script.md).
 - [Demo reliability checklist](docs/demo-recording-checklist.md).
+- [Submission checklist](docs/submission-checklist.md) — готовые артефакты, verification gate и
+  оставшиеся командные поля без приукрашивания.
 
 До сдачи команда должна заменить только отмеченные `TEAM INPUT REQUIRED` поля: реальные
 интервью/CustDev, имена участников, публичный URL репозитория и demo/video URL. Код, тестовые
