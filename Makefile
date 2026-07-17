@@ -1,4 +1,4 @@
-.PHONY: install test lint typecheck build dev verify docs-check evaluate demo-documents seed-corpus e2e screenshots pitch up down logs
+.PHONY: install test lint typecheck build dev verify docs-check evaluate demo-documents seed-corpus e2e screenshots pitch release-tools-test security-check release-check fallback-demo up down logs
 
 install:
 	pnpm install
@@ -42,6 +42,15 @@ screenshots: demo-documents
 
 pitch:
 	pnpm --filter web exec node scripts/render-pitch.mjs
+
+release-tools-test:
+	python -m unittest discover -s scripts/tests -v
+
+security-check:
+	python scripts/check_repository_hygiene.py
+
+release-check:
+	python scripts/check_release.py
 
 up: demo-documents
 	docker compose up -d --build
