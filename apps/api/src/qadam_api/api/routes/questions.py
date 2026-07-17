@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -10,26 +9,15 @@ from fastapi import APIRouter, Depends, Header
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from qadam_api.analysis.document_qa import DocumentQuestionAnswerer
+from qadam_api.analysis.document_qa import DocumentQuestionAnswerer, question_categories
 from qadam_api.api.dependencies import get_question_answerer, get_repository
 from qadam_api.api.problem import problem
 from qadam_api.api.routes.analyses import require_record
 from qadam_api.documents.privacy import mask_personal_data
-from qadam_api.domain import Citation, ClauseType
+from qadam_api.domain import Citation
 from qadam_api.repositories.base import AnalysisRepository, QuestionRecord
 
 router = APIRouter(prefix="/api/v1/analyses", tags=["questions"])
-
-_QUESTION_FAMILIES: dict[ClauseType, set[str]] = {
-    ClauseType.DEPOSIT: {"депозит", "залог", "возврат"},
-    ClauseType.RENT: {"аренд", "найм", "плат", "стоим"},
-    ClauseType.RENT_CHANGE: {"повыс", "измен", "аренд"},
-    ClauseType.TERMINATION: {"растор", "высел", "прекращ"},
-    ClauseType.UTILITIES: {"коммун", "свет", "вода", "интернет"},
-    ClauseType.REPAIRS: {"ремонт", "полом", "повреж"},
-    ClauseType.LANDLORD_ACCESS: {"войти", "доступ", "хозяин", "арендодатель"},
-}
-
 
 class QuestionRequest(BaseModel):
     question: str = Field(min_length=3, max_length=500)
@@ -37,6 +25,7 @@ class QuestionRequest(BaseModel):
 
 class QuestionAnswer(BaseModel):
     answer: str
+    mode: Literal["document", "action", "unsupported"]
     supported: bool
     confidence: float = Field(ge=0.0, le=1.0)
     evidence: list[DocumentEvidenceResponse]
@@ -60,15 +49,6 @@ class NegotiationResponse(BaseModel):
     message: str
 
 
-def _matching_categories(question: str) -> set[ClauseType]:
-    normalized = question.casefold()
-    return {
-        category
-        for category, stems in _QUESTION_FAMILIES.items()
-        if any(re.search(re.escape(stem), normalized) for stem in stems)
-    }
-
-
 @router.post("/{analysis_id}/questions", response_model=QuestionAnswer)
 def ask_question(
     analysis_id: UUID,
@@ -88,25 +68,32 @@ def ask_question(
                 "Не нашёл подтверждение в тексте загруженного договора. "
                 "Спросите о явно указанном условии, сумме, сроке или обязанности сторон."
             ),
+            mode="unsupported",
             supported=False,
             confidence=0.0,
             evidence=[],
             citations=[],
         )
     else:
-        categories = _matching_categories(payload.question)
-        related_findings = [
-            finding
-            for finding in record.report.findings
-            if finding.category in categories
-            and finding.clause is not None
-            and any(
-                finding.clause.span.block_start
-                <= match.block.source_block_index
-                <= finding.clause.span.block_end
-                for match in grounded.evidence
-            )
-        ]
+        if grounded.mode == "action":
+            finding_ids = set(grounded.finding_ids)
+            related_findings = [
+                finding for finding in record.report.findings if finding.id in finding_ids
+            ]
+        else:
+            categories = question_categories(payload.question)
+            related_findings = [
+                finding
+                for finding in record.report.findings
+                if finding.category in categories
+                and finding.clause is not None
+                and any(
+                    finding.clause.span.block_start
+                    <= match.block.source_block_index
+                    <= finding.clause.span.block_end
+                    for match in grounded.evidence
+                )
+            ]
         legal_citations = list(
             {
                 citation.source_id: citation
@@ -116,6 +103,7 @@ def ask_question(
         )
         answer = QuestionAnswer(
             answer=grounded.answer,
+            mode=grounded.mode,
             supported=True,
             confidence=grounded.confidence,
             evidence=[
