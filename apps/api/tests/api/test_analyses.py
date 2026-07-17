@@ -56,6 +56,21 @@ def test_polling_and_findings_require_matching_token(
     assert findings.json()[0]["citations"][0]["source_id"] == "civil-lease-552"
 
 
+def test_polling_response_does_not_expose_private_document_evidence(
+    client: TestClient, uploaded_analysis: tuple[object, str]
+) -> None:
+    analysis_id, token = uploaded_analysis
+
+    response = client.get(
+        f"/api/v1/analyses/{analysis_id}",
+        headers={"X-Analysis-Token": token},
+    )
+
+    assert response.status_code == 200
+    assert "evidence" not in response.json()
+    assert "Караганда" not in response.text
+
+
 def test_unsupported_upload_uses_safe_problem_details(client: TestClient) -> None:
     response = client.post(
         "/api/v1/analyses",
