@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from qadam_api.analysis.orchestrator import AnalysisOrchestrator, PipelineStage
 from qadam_api.api.dependencies import get_orchestrator, get_repository
 from qadam_api.api.problem import problem
-from qadam_api.documents.types import ValidatedUpload
+from qadam_api.documents.types import DocumentEvidenceBlock, ValidatedUpload
 from qadam_api.documents.validation import UploadValidationError, validate_upload
 from qadam_api.domain import AnalysisReport, AnalysisStatus, Finding
 from qadam_api.repositories.base import AnalysisRecord, AnalysisRepository
@@ -67,6 +67,8 @@ def _run_analysis(
     access_token_hash: str,
     created_at: datetime,
 ) -> None:
+    evidence: tuple[DocumentEvidenceBlock, ...] = ()
+
     def save_stage(stage: PipelineStage) -> None:
         if stage in {PipelineStage.COMPLETED, PipelineStage.FAILED}:
             return
@@ -94,9 +96,9 @@ def _run_analysis(
         )
 
     try:
-        report = orchestrator.analyze(upload, on_stage=save_stage).model_copy(
-            update={"id": analysis_id}
-        )
+        outcome = orchestrator.analyze(upload, on_stage=save_stage)
+        report = outcome.report.model_copy(update={"id": analysis_id})
+        evidence = outcome.evidence
     except Exception:
         report = AnalysisReport(
             id=analysis_id,
@@ -111,6 +113,7 @@ def _run_analysis(
             access_token_hash=access_token_hash,
             document_checksum=upload.checksum_sha256,
             created_at=created_at,
+            evidence=evidence,
         )
     )
 

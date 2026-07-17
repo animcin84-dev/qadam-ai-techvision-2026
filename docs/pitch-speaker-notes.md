@@ -88,8 +88,10 @@ ID».
 
 **Мысль:** безопасный отказ — часть продукта.
 
-**Фраза:** «Выдуманная citation отклоняется, high severity требует норму, вопрос вне отчёта получает
-отказ, а scan без text layer — `ocr_required`. Мы не изображаем несуществующую функцию».
+**Фраза:** «Выдуманная citation отклоняется, high severity требует норму, а вопрос без
+релевантного фрагмента нового договора получает `unsupported`. Для document answer показываем
+фрагмент, для action answer — уже найденный риск и его evidence. Scan без text layer —
+`ocr_required`. Мы не изображаем несуществующую функцию».
 
 **Переход:** «Эти ограничения проверены автоматическими тестами, а не только описаны».
 
@@ -97,12 +99,13 @@ ID».
 
 **Мысль:** инженерные claims можно повторить из public repository.
 
-**Фраза:** «Сейчас проходят 120 backend и 22 frontend теста, 20 из 20 retrieval queries дают hit@5,
-а Playwright проверяет основной journey и accessibility. `make evaluate` отдельно фиксирует recall и
-citation coverage».
+**Фраза:** «Сейчас проходят 163 backend и 25 frontend тестов. 20 из 20 legal-retrieval queries
+дают hit@5, а четыре Playwright journey проверяют accessibility, основной путь, новый challenge
+договор и RU/KZ факт плюс action answer. `make evaluate` отдельно фиксирует recall, citations и
+девять transparent synthetic Q&A cases: пять regression gates равны 1.0».
 
-**Уточнение:** один основной product journey плюс отдельный Axe-сценарий — не называйте их двумя
-разными продуктами.
+**Уточнение:** это не legal accuracy claim: Q&A `1.0` относится только к committed synthetic
+fixture set (evidence, expected excerpt, action finding, refusal, RU→KZ), а не к реальным договорам.
 
 **Переход:** «Следующий риск — не технология, а реальный канал внедрения».
 
@@ -130,9 +133,9 @@ QADAM делает первый договор понятным до подпи�
 > QADAM принимает PDF/DOCX, маскирует PII и показывает не просто summary, а точный пункт,
 > официальную норму и готовый вопрос арендодателю. Custom pipeline сочетает 14 семейств условий,
 > hybrid retrieval по versioned corpus и отдельный grounding gate: без доказательств система
-> отказывается отвечать. MVP воспроизводим из public repo: 120 backend, 22 frontend теста, 20/20
-> retrieval hit@5 и browser E2E. CustDev и канал пилота мы честно оставляем гипотезами до реальных
-> интервью.
+> отказывается отвечать. MVP воспроизводим из public repo: 163 backend, 25 frontend тестов, 20/20
+> legal-retrieval hit@5, 4 browser E2E и synthetic Q&A evaluation из 9 случаев. CustDev и канал
+> пилота мы честно оставляем гипотезами до реальных интервью.
 
 ## Recovery phrases
 

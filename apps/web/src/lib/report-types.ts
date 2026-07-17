@@ -33,6 +33,7 @@ export interface AnalysisReport {
   status: AnalysisStatus;
   language: "ru" | "kz" | "mixed";
   summary: string;
+  questionSuggestions: string[];
   findings: Finding[];
   missingTerms: string[];
   failureCode: string | null;

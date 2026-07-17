@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Iterator
 from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 
+from qadam_api.analysis.orchestrator import AnalysisOutcome
 from qadam_api.api.dependencies import get_orchestrator, get_repository
+from qadam_api.documents.types import DocumentEvidenceBlock
 from qadam_api.domain import (
     AnalysisReport,
     AnalysisStatus,
@@ -24,15 +27,17 @@ from qadam_api.repositories.memory import InMemoryRepository
 class StubOrchestrator:
     """Small deterministic boundary fake; parser and rules are covered separately."""
 
-    def analyze(self, upload: object, *, on_stage: object = None) -> AnalysisReport:
+    def analyze(self, upload: object, *, on_stage: object = None) -> AnalysisOutcome:
         filename = str(getattr(upload, "filename", "contract.docx"))
         if filename == "scan.pdf":
-            return AnalysisReport(
-                id=uuid4(),
-                status=AnalysisStatus.FAILED,
-                language="ru",
-                summary="В PDF недостаточно распознаваемого текста.",
-                failure_code="ocr_required",
+            return AnalysisOutcome(
+                report=AnalysisReport(
+                    id=uuid4(),
+                    status=AnalysisStatus.FAILED,
+                    language="ru",
+                    summary="В PDF недостаточно распознаваемого текста.",
+                    failure_code="ocr_required",
+                )
             )
 
         clause = Clause(
@@ -64,13 +69,36 @@ class StubOrchestrator:
             ],
             confidence=0.9,
         )
-        return AnalysisReport(
-            id=uuid4(),
-            status=AnalysisStatus.COMPLETED,
-            language="ru",
-            summary="Найден один пункт высокого приоритета.",
-            findings=[finding],
-            missing_terms=[ClauseType.UTILITIES],
+        city_text = "Объект аренды: квартира в городе Караганда."
+        deposit_text = "Депозит не возвращается ни при каких обстоятельствах."
+        return AnalysisOutcome(
+            report=AnalysisReport(
+                id=uuid4(),
+                status=AnalysisStatus.COMPLETED,
+                language="ru",
+                summary="Найден один пункт высокого приоритета.",
+                findings=[finding],
+                missing_terms=[ClauseType.UTILITIES],
+                question_suggestions=["Как изменить условие о депозите?"],
+            ),
+            evidence=(
+                DocumentEvidenceBlock(
+                    block_index=0,
+                    source_block_index=0,
+                    text=city_text,
+                    kind="paragraph",
+                    paragraph_number=0,
+                    checksum_sha256=hashlib.sha256(city_text.encode("utf-8")).hexdigest(),
+                ),
+                DocumentEvidenceBlock(
+                    block_index=1,
+                    source_block_index=2,
+                    text=deposit_text,
+                    kind="paragraph",
+                    paragraph_number=2,
+                    checksum_sha256=hashlib.sha256(deposit_text.encode("utf-8")).hexdigest(),
+                ),
+            ),
         )
 
 

@@ -17,11 +17,15 @@ from sqlalchemy import (
     delete,
     select,
 )
+from sqlalchemy import (
+    text as sql_text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
+from qadam_api.documents.types import DocumentEvidenceBlock
 from qadam_api.domain import AnalysisReport
 from qadam_api.repositories.base import AnalysisRecord, FeedbackRecord, QuestionRecord
 
@@ -49,6 +53,12 @@ class DocumentRow(Base):
         PGUUID(as_uuid=True), ForeignKey("analyses.id", ondelete="CASCADE"), unique=True
     )
     checksum_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    evidence_json: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default=sql_text("'[]'::jsonb"),
+    )
 
 
 class ClauseRow(Base):
@@ -132,6 +142,13 @@ class PostgresRepository:
     def create_schema(self) -> None:
         bind = self._sessions.kw["bind"]
         Base.metadata.create_all(bind)
+        with bind.begin() as connection:
+            connection.execute(
+                sql_text(
+                    "ALTER TABLE documents ADD COLUMN IF NOT EXISTS "
+                    "evidence_json JSONB NOT NULL DEFAULT '[]'::jsonb"
+                )
+            )
 
     def save_analysis(self, record: AnalysisRecord) -> None:
         report = record.report
@@ -149,15 +166,18 @@ class PostgresRepository:
             document = session.scalar(
                 select(DocumentRow).where(DocumentRow.analysis_id == report.id)
             )
+            evidence_json = [block.model_dump(mode="json") for block in record.evidence]
             if document is None:
                 session.add(
                     DocumentRow(
                         analysis_id=report.id,
                         checksum_sha256=record.document_checksum,
+                        evidence_json=evidence_json,
                     )
                 )
             else:
                 document.checksum_sha256 = record.document_checksum
+                document.evidence_json = evidence_json
             session.execute(delete(ClauseRow).where(ClauseRow.analysis_id == report.id))
             session.execute(delete(FindingRow).where(FindingRow.analysis_id == report.id))
             self._add_findings(session, report)
@@ -191,16 +211,19 @@ class PostgresRepository:
             row = session.get(AnalysisRow, analysis_id)
             if row is None:
                 return None
-            checksum = session.scalar(
-                select(DocumentRow.checksum_sha256).where(DocumentRow.analysis_id == analysis_id)
+            document = session.scalar(
+                select(DocumentRow).where(DocumentRow.analysis_id == analysis_id)
             )
-            if checksum is None:
+            if document is None:
                 raise RuntimeError("analysis document row is missing")
             return AnalysisRecord(
                 report=AnalysisReport.model_validate(row.report_json),
                 access_token_hash=row.access_token_hash,
-                document_checksum=checksum,
+                document_checksum=document.checksum_sha256,
                 created_at=row.created_at,
+                evidence=tuple(
+                    DocumentEvidenceBlock.model_validate(item) for item in document.evidence_json
+                ),
             )
 
     def save_question(self, record: QuestionRecord) -> None:

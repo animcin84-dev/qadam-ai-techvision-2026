@@ -39,6 +39,10 @@ git log -1 --oneline
 - удалить визуальные метки `TEAM INPUT REQUIRED` из финального pitch, но не скрывать реальные
   ограничения MVP.
 
+Заполните те же факты в `release/final-submission.json`. Поле `intended_commit` оставьте пустым в
+tracked manifest: SHA нельзя честно поместить в commit, который он сам должен идентифицировать.
+После финального чистого commit передайте SHA одноразово через CLI в Gate 7.
+
 Если данных нет, не придумывайте их. Лучше прямо назвать незавершённый эксперимент, чем получить
 дисквалифицирующее несоответствие доказательствам.
 
@@ -90,6 +94,7 @@ pnpm verify
 make release-tools-test
 make security-check
 make docs-check
+make evaluate
 make release-check
 make e2e
 docker compose config --quiet
@@ -149,14 +154,25 @@ python scripts/check_release.py
 Не добавляйте в форму partnership, traction, NPS, legal accuracy, OCR или automatic retention без
 нового проверяемого доказательства.
 
-## Gate 7. Двойная проверка и отправка
+## Gate 7. Необратимый final-submission gate
+
+После заполнения реальных полей, rerender pitch и финального чистого commit выполните:
+
+```bash
+python scripts/check_final_submission.py --intended-commit "$(git rev-parse HEAD)"
+```
+
+Команда должна завершиться без блокеров. Если она называет CustDev, team, URL или marker, вернитесь
+к Gate 1: это реальные недостающие доказательства, а не техническая ошибка, которую можно скрыть.
+
+## Gate 8. Двойная проверка и отправка
 
 - content checker сравнивает форму с README, pitch и evidence matrix;
 - release checker повторно открывает все URLs;
 - submit owner делает screenshot заполненной формы до отправки;
 - submit owner отправляет форму до внутреннего дедлайна;
 - команда сохраняет confirmation page/email и timestamp Asia/Almaty;
-- после отправки не меняйте public artifacts без необходимости; если изменили — повторите Gate 4–5.
+- после отправки не меняйте public artifacts без необходимости; если изменили — повторите Gate 4–7.
 
 ## Матрица отказов
 

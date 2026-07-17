@@ -21,6 +21,13 @@ const citationSchema = z.object({
   excerpt: z.string(),
 });
 
+const documentEvidenceSchema = z.object({
+  block_index: z.number().int().nonnegative(),
+  page: z.number().int().positive().nullable(),
+  excerpt: z.string().min(1),
+  score: z.number().min(0).max(1),
+});
+
 const clauseSchema = z.object({
   title: z.string(),
   text: z.string(),
@@ -47,6 +54,7 @@ const reportSchema = z.object({
   summary: z.string(),
   findings: z.array(findingSchema),
   missing_terms: z.array(z.string()),
+  question_suggestions: z.array(z.string().min(1)).max(4),
   failure_code: z.string().nullable(),
   severity_counts: z.object({ high: z.number(), attention: z.number(), info: z.number() }),
 });
@@ -57,9 +65,19 @@ export interface AcceptedAnalysis {
   status: "queued" | "extracting" | "analyzing" | "completed" | "failed";
 }
 
+export interface QuestionEvidence {
+  blockIndex: number;
+  page: number | null;
+  excerpt: string;
+  score: number;
+}
+
 export interface QuestionAnswer {
   answer: string;
+  mode: "document" | "action" | "unsupported";
   supported: boolean;
+  confidence: number;
+  evidence: QuestionEvidence[];
   citations: AnalysisReport["findings"][number]["citations"];
 }
 
@@ -125,6 +143,7 @@ export async function getAnalysis(analysisId: string, accessToken: string): Prom
     status: parsed.status,
     language: parsed.language,
     summary: parsed.summary,
+    questionSuggestions: parsed.question_suggestions,
     missingTerms: parsed.missing_terms,
     failureCode: parsed.failure_code,
     severityCounts: parsed.severity_counts,
@@ -187,11 +206,26 @@ export async function askQuestion(
     );
   }
   const parsed = z
-    .object({ answer: z.string(), supported: z.boolean(), citations: z.array(citationSchema) })
+    .object({
+      answer: z.string(),
+      mode: z.enum(["document", "action", "unsupported"]),
+      supported: z.boolean(),
+      confidence: z.number().min(0).max(1),
+      evidence: z.array(documentEvidenceSchema),
+      citations: z.array(citationSchema),
+    })
     .parse(payload);
   return {
     answer: parsed.answer,
+    mode: parsed.mode,
     supported: parsed.supported,
+    confidence: parsed.confidence,
+    evidence: parsed.evidence.map((item) => ({
+      blockIndex: item.block_index,
+      page: item.page,
+      excerpt: item.excerpt,
+      score: item.score,
+    })),
     citations: parsed.citations.map(mapCitation),
   };
 }

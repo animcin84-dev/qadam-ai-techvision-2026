@@ -130,6 +130,7 @@ class AnalysisReport(BaseModel):
     summary: str
     findings: list[Finding] = Field(default_factory=list)
     missing_terms: list[ClauseType] = Field(default_factory=list)
+    question_suggestions: list[str] = Field(default_factory=list, max_length=4)
     failure_code: str | None = None
 
     @computed_field  # type: ignore[prop-decorator]

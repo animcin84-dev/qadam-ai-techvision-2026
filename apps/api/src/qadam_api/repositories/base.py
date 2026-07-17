@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import Protocol
 from uuid import UUID, uuid4
 
+from qadam_api.documents.types import DocumentEvidenceBlock
 from qadam_api.domain import AnalysisReport
 
 
@@ -18,6 +19,7 @@ class AnalysisRecord:
     access_token_hash: str
     document_checksum: str
     created_at: datetime
+    evidence: tuple[DocumentEvidenceBlock, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

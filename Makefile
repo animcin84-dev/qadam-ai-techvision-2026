@@ -1,4 +1,4 @@
-.PHONY: install test lint typecheck build dev verify docs-check evaluate demo-documents seed-corpus e2e screenshots pitch release-tools-test security-check release-check fallback-demo up down logs
+.PHONY: install test lint typecheck build dev verify docs-check evaluate demo-documents seed-corpus e2e screenshots pitch release-tools-test security-check release-check final-submission-check fallback-demo up down logs
 
 install:
 	pnpm install
@@ -51,6 +51,9 @@ security-check:
 
 release-check:
 	python scripts/check_release.py
+
+final-submission-check:
+	python scripts/check_final_submission.py
 
 fallback-demo:
 	python -m scripts.create_fallback_demo

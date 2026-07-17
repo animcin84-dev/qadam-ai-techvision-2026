@@ -3,17 +3,24 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from uuid import uuid4
 
 from qadam_api.analysis.clause_extractor import extract_clauses
 from qadam_api.analysis.grounding import validate_grounded_finding
+from qadam_api.analysis.question_suggestions import build_question_suggestions
 from qadam_api.analysis.rules import evaluate_rules
+from qadam_api.documents.evidence import build_document_evidence
 from qadam_api.documents.language import detect_language
 from qadam_api.documents.parser import DocumentParsingError, parse_document
 from qadam_api.documents.privacy import mask_personal_data
-from qadam_api.documents.types import ParsedDocument, TextBlock, ValidatedUpload
+from qadam_api.documents.types import (
+    DocumentEvidenceBlock,
+    ParsedDocument,
+    TextBlock,
+    ValidatedUpload,
+)
 from qadam_api.domain import AnalysisReport, AnalysisStatus, Severity
 from qadam_api.legal.reranker import rerank_results
 from qadam_api.legal.retriever import HybridRetriever, RetrievalQuery
@@ -33,6 +40,14 @@ class PipelineStage(StrEnum):
 
 
 StageCallback = Callable[[PipelineStage], None]
+
+
+@dataclass(frozen=True, slots=True)
+class AnalysisOutcome:
+    """Public report plus private masked evidence retained for document Q&A."""
+
+    report: AnalysisReport
+    evidence: tuple[DocumentEvidenceBlock, ...] = ()
 
 
 def _masked_document(document: ParsedDocument) -> ParsedDocument:
@@ -66,7 +81,7 @@ class AnalysisOrchestrator:
         upload: ValidatedUpload,
         *,
         on_stage: StageCallback | None = None,
-    ) -> AnalysisReport:
+    ) -> AnalysisOutcome:
         emit = on_stage or (lambda _stage: None)
         analysis_id = uuid4()
         emit(PipelineStage.EXTRACTING_TEXT)
@@ -74,18 +89,21 @@ class AnalysisOrchestrator:
             parsed = parse_document(upload)
         except DocumentParsingError as error:
             emit(PipelineStage.FAILED)
-            return AnalysisReport(
-                id=analysis_id,
-                status=AnalysisStatus.FAILED,
-                language="ru",
-                summary=str(error),
-                findings=[],
-                missing_terms=[],
-                failure_code=error.code,
+            return AnalysisOutcome(
+                report=AnalysisReport(
+                    id=analysis_id,
+                    status=AnalysisStatus.FAILED,
+                    language="ru",
+                    summary=str(error),
+                    findings=[],
+                    missing_terms=[],
+                    failure_code=error.code,
+                )
             )
 
         emit(PipelineStage.MASKING_PERSONAL_DATA)
         masked = _masked_document(parsed)
+        evidence = build_document_evidence(masked.blocks)
         language = detect_language(masked.full_text)
 
         emit(PipelineStage.EXTRACTING_CLAUSES)
@@ -126,6 +144,11 @@ class AnalysisOrchestrator:
             summary=summary,
             findings=findings,
             missing_terms=missing_terms,
+            question_suggestions=build_question_suggestions(
+                clauses=list(clauses),
+                findings=findings,
+                language=language,
+            ),
         )
         emit(PipelineStage.COMPLETED)
-        return report
+        return AnalysisOutcome(report=report, evidence=evidence)

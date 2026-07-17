@@ -29,6 +29,11 @@
 Все такие поля остаются `TEAM INPUT REQUIRED`. Синтетические demo contracts проверяют техническую
 систему, но не заменяют пользовательское исследование.
 
+`evaluation/document_qa_cases.json` — отдельный transparent synthetic regression set для
+доказательств Q&A; его пять 1.0 gates не являются результатами интервью и не должны переноситься
+в research claims. Перед подачей `make final-submission-check` требует минимум три verified
+anonymised observations, реальные имена/роли команды и public demo/live URL.
+
 ## Минимальный план до подачи
 
 1. Провести 3–5 интервью по [`interview-guide.md`](interview-guide.md), минимум 2–3 требует сам

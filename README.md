@@ -32,7 +32,10 @@ Capital, проблемная зона «Гражданская грамотно
   фрагмента договора или категоричное «незаконно» без прямого основания.
 - Асинхронный жизненный цикл `queued → extracting → analyzing → completed/failed`, приватный
   токен доступа и PostgreSQL persistence.
-- Grounded Q&A, отказ при недостатке доказательств и генератор сообщения арендодателю.
+- Контекстные вопросы строятся только из найденных условий и рисков. Q&A имеет три проверяемых
+  режима: `document` возвращает маскированный фрагмент договора, `action` собирает следующий шаг
+  из уже найденных рисков и их доказательств, `unsupported` честно возвращает отказ без evidence
+  и citations. Правовые ссылки остаются отдельным слоем, а не подменяют текст договора.
 - Доступный адаптивный интерфейс: keyboard path, visible focus, 44 px targets, reduced motion,
   текстовые severity labels и mobile disclosure.
 - Полностью автономный demo без внешнего API-ключа; OpenAI-compatible structured adapter имеет
@@ -52,6 +55,18 @@ make up
 Для демонстрации используйте
 [`demo/contracts/qadam-risky-contract.pdf`](demo/contracts/qadam-risky-contract.pdf). Документ
 синтетический и детерминированно генерируется из одноимённого UTF-8 `.txt`:
+
+Для отдельной проверки Q&A на договоре с новыми фактами есть
+[`demo/contracts/qadam-qa-challenge-contract.pdf`](demo/contracts/qadam-qa-challenge-contract.pdf):
+после загрузки спросите «В каком городе находится квартира?» и «Можно ли жить с кошкой?». Ответы
+должны показать фрагменты про Караганду и домашнюю кошку. Вопроса о парковочном месте в документе
+нет, поэтому на него ожидается отказ.
+
+Для RU/KZ-проверки загрузите
+[`demo/contracts/qadam-mixed-language-contract.pdf`](demo/contracts/qadam-mixed-language-contract.pdf),
+задайте «Какая арендная плата?» и получите фрагмент с `160 000`. Затем вопрос «Как решить
+найденные проблемы?» должен вернуть действия по депозиту и расторжению, привязанные к тем же
+находкам; это не готовый ответ из интерфейса.
 
 ```bash
 make demo-documents
@@ -110,12 +125,16 @@ pnpm --filter web exec playwright install chromium
 make e2e
 ```
 
-Текущий проверяемый набор: 120 backend tests, 22 frontend component/client tests, 20
-labelled retrieval queries и Playwright journey через настоящий синтетический PDF. Порог retrieval
+Текущий проверяемый набор: 163 backend tests, 25 frontend component/client tests, 20 labelled
+legal-retrieval queries и четыре Playwright-сценария: Axe-аудит, полный пользовательский путь,
+Q&A по challenge-договору и смешанный RU/KZ journey с фактами и действиями. Порог legal retrieval
 hit@5 — `≥0.90`; все 20 текущих запросов находят ожидаемый официальный фрагмент в top-5.
-Воспроизводимый [evaluation report](docs/evaluation-results.json) дополнительно измеряет три demo
-договора: micro-recall семейств клауз 0.9231, high-priority citation coverage 1.0 и отдельный
-in-process latency baseline. Он честно исключает HTTP, очередь, PostgreSQL и сеть.
+Воспроизводимый [evaluation report](docs/evaluation-results.json) измеряет три demo-договора:
+micro-recall семейств клауз 24/26 (`0.9231`), high-priority citation coverage `1.0` и отдельный
+in-process latency baseline. Дополнительный прозрачный synthetic Q&A set содержит 9 случаев:
+five evidence/excerpt/action/refusal/cross-language gates сейчас равны `1.0`. Это регрессионная
+точность данного fixture set, а не production legal accuracy. Отчёт честно исключает HTTP, очередь,
+PostgreSQL и сеть.
 
 ## Архитектура
 
@@ -129,6 +148,9 @@ flowchart LR
   R --> G[Explanation provider + grounding gate]
   G --> P[(PostgreSQL / in-memory)]
   P --> U
+  M --> E[Masked document evidence]
+  E --> Q[Document Q&A retriever + answer gate]
+  Q --> U
   R --> L[(Versioned legal corpus\nAdilet snapshot 2026-07-17)]
 ```
 
@@ -142,7 +164,7 @@ flowchart LR
 | `POST` | `/api/v1/analyses` | Принять PDF/DOCX, вернуть `202`, ID и приватный токен |
 | `GET` | `/api/v1/analyses/{id}` | Polling отчёта с `X-Analysis-Token` |
 | `GET` | `/api/v1/analyses/{id}/findings` | Структурированные находки |
-| `POST` | `/api/v1/analyses/{id}/questions` | Вопрос, ограниченный доказательствами отчёта |
+| `POST` | `/api/v1/analyses/{id}/questions` | Вопрос по маскированным доказательствам загруженного договора |
 | `POST` | `/api/v1/analyses/{id}/negotiation` | Сообщение по выбранной находке |
 | `POST` | `/api/v1/analyses/{id}/feedback` | Оценка 1–5 и необязательный комментарий |
 | `GET` | `/healthz` | Readiness endpoint |
@@ -162,6 +184,9 @@ OpenAPI доступен по `/docs` и `/openapi.json`.
 - QADAM даёт информационную помощь, не юридическое заключение и не замену юриста/нотариуса.
 - OCR фотографий, redlining исходного DOCX и production-grade semantic embeddings не входят в
   online-stage MVP; интерфейс сообщает эти ограничения явно.
+- Q&A проверено для машиночитаемых договоров найма PDF/DOCX и не означает поддержку любых типов
+  документов. Ответ может быть неполным при необычной формулировке; отсутствие релевантного
+  фрагмента приводит к честному отказу, а не к догадке.
 
 ## Research и материалы сдачи
 
@@ -181,6 +206,10 @@ OpenAPI доступен по `/docs` и `/openapi.json`.
 - [Verification report](docs/verification-report.md) — requirement-by-requirement доказательства и
   незакрытые внешние условия.
 
+Перед необратимой отправкой запустите `make final-submission-check`. Он намеренно не проходит,
+пока в `release/final-submission.json` не появятся реальные anonymised CustDev observations,
+имена и роли команды, public video/live URL и финальный pitch без внешних маркеров.
+
 До сдачи команда должна заменить только отмеченные `TEAM INPUT REQUIRED` поля: реальные
 интервью/CustDev, имена участников и demo/video URL. Код, тестовые метрики и источники уже
 воспроизводимы из публичного репозитория.
@@ -195,7 +224,7 @@ demo/contracts/  transparent synthetic sources and generated PDF/DOCX
 docs/            architecture, research, demo and alignment evidence
 pitch/           HTML/PDF pitch deck
 scripts/         deterministic artifact generators
-evaluation/      labelled retrieval fixtures
+evaluation/      labelled synthetic retrieval and document-Q&A fixtures
 ```
 
 ## Лицензирование
