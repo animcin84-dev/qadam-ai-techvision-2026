@@ -415,13 +415,24 @@ def rank_document_evidence(
     if selected and not re.search(r"[.!?]$", selected[0].block.text.strip()):
         next_index = selected[0].block.block_index + 1
         neighbor = next((block for block in blocks if block.block_index == next_index), None)
-        if neighbor is not None and all(item.block.block_index != next_index for item in selected):
-            selected.insert(
-                1,
-                EvidenceMatch(
-                    block=neighbor,
-                    score=round(max(MIN_SCORE, selected[0].score * 0.8), 4),
-                    adjacent=True,
-                ),
+        if neighbor is not None:
+            selected_neighbor = next(
+                (item for item in selected if item.block.block_index == next_index),
+                None,
             )
+            if selected_neighbor is not None:
+                selected[selected.index(selected_neighbor)] = EvidenceMatch(
+                    block=selected_neighbor.block,
+                    score=selected_neighbor.score,
+                    adjacent=True,
+                )
+            else:
+                selected.insert(
+                    1,
+                    EvidenceMatch(
+                        block=neighbor,
+                        score=round(max(MIN_SCORE, selected[0].score * 0.8), 4),
+                        adjacent=True,
+                    ),
+                )
     return tuple(selected[:limit])

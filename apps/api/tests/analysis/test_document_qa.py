@@ -143,6 +143,24 @@ def test_attaches_condition_after_a_short_heading() -> None:
     assert matches[1].adjacent is True
 
 
+def test_answer_includes_adjacent_evidence_that_also_ranks_independently() -> None:
+    blocks = (
+        evidence(10, "Арендодатель может повысить арендную"),
+        evidence(11, "плату в одностороннем порядке."),
+        evidence(12, "Арендатор оплачивает коммунальные услуги."),
+    )
+
+    result = DocumentQuestionAnswerer(DeterministicQuestionProvider()).answer(
+        "Может ли арендодатель менять арендную плату?",
+        blocks,
+        completed_report(),
+    )
+
+    assert result is not None
+    assert "в одностороннем порядке" in result.answer
+    assert [item.block.block_index for item in result.evidence] == [10, 11]
+
+
 def completed_report(status: AnalysisStatus = AnalysisStatus.COMPLETED) -> AnalysisReport:
     return AnalysisReport(
         id=uuid4(),
