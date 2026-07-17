@@ -4,15 +4,37 @@ from __future__ import annotations
 
 from functools import lru_cache
 
+import httpx
+
 from qadam_api.analysis.orchestrator import AnalysisOrchestrator
 from qadam_api.legal.corpus import load_corpus
 from qadam_api.legal.retriever import HybridRetriever
 from qadam_api.providers.embeddings import DeterministicHashEmbedding
-from qadam_api.providers.explanations import DeterministicExplanationProvider
+from qadam_api.providers.explanations import (
+    DeterministicExplanationProvider,
+    ExplanationProvider,
+    ResilientExplanationProvider,
+)
+from qadam_api.providers.openai_compatible import OpenAICompatibleExplanationProvider
 from qadam_api.repositories.base import AnalysisRepository
 from qadam_api.repositories.memory import InMemoryRepository
 from qadam_api.repositories.postgres import PostgresRepository
-from qadam_api.settings import get_settings
+from qadam_api.settings import Settings, get_settings
+
+
+def build_explanation_provider(settings: Settings) -> ExplanationProvider:
+    """Enable the optional model only when every required secret is configured."""
+    fallback = DeterministicExplanationProvider()
+    if not (settings.llm_base_url and settings.llm_api_key and settings.llm_model):
+        return fallback
+
+    client = httpx.Client(
+        base_url=f"{settings.llm_base_url.rstrip('/')}/",
+        headers={"Authorization": f"Bearer {settings.llm_api_key}"},
+        timeout=15.0,
+    )
+    primary = OpenAICompatibleExplanationProvider(client=client, model=settings.llm_model)
+    return ResilientExplanationProvider(primary=primary, fallback=fallback)
 
 
 @lru_cache
@@ -27,11 +49,12 @@ def get_repository() -> AnalysisRepository:
 
 @lru_cache
 def get_orchestrator() -> AnalysisOrchestrator:
-    chunks = load_corpus(get_settings().legal_corpus_path)
+    settings = get_settings()
+    chunks = load_corpus(settings.legal_corpus_path)
     return AnalysisOrchestrator(
         retriever=HybridRetriever(
             chunks=chunks,
             embeddings=DeterministicHashEmbedding(dimensions=128),
         ),
-        explanation_provider=DeterministicExplanationProvider(),
+        explanation_provider=build_explanation_provider(settings),
     )
