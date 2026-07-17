@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { uploadContract } from "@/lib/api-client";
+import { getAnalysis, uploadContract } from "@/lib/api-client";
 
 describe("uploadContract", () => {
   afterEach(() => {
@@ -57,5 +57,68 @@ describe("uploadContract", () => {
         message: "Поддерживаются только PDF и DOCX.",
       }),
     );
+  });
+});
+
+describe("getAnalysis", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("authenticates with the private token and maps the API report", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          id: "9f63ee97-e132-4a69-a2df-a66bbdd4b369",
+          status: "completed",
+          language: "ru",
+          summary: "Один риск",
+          findings: [
+            {
+              id: "b33f2455-d6af-4a95-9635-b510e1a05bd7",
+              severity: "high",
+              category: "deposit",
+              title: "Депозит",
+              explanation: "Неясный возврат",
+              action: "Уточнить срок",
+              landlord_question: "Когда вернёте депозит?",
+              confidence: 0.9,
+              clause: {
+                title: "Возврат",
+                text: "Депозит не возвращается",
+                span: { page_start: 2 },
+              },
+              citations: [
+                {
+                  source_id: "civil-552",
+                  source_title: "ГК РК",
+                  reference: "Статья 552",
+                  url: "https://adilet.zan.kz/rus/docs/K990000409_",
+                  excerpt: "Официальный фрагмент",
+                },
+              ],
+            },
+          ],
+          missing_terms: ["utilities"],
+          failure_code: null,
+          severity_counts: { high: 1, attention: 0, info: 0 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const report = await getAnalysis(
+      "9f63ee97-e132-4a69-a2df-a66bbdd4b369",
+      "private-token",
+    );
+
+    expect(fetchMock.mock.calls[0][1]).toEqual(
+      expect.objectContaining({ headers: { "X-Analysis-Token": "private-token" } }),
+    );
+    expect(report.missingTerms).toEqual(["utilities"]);
+    expect(report.findings[0].landlordQuestion).toBe("Когда вернёте депозит?");
+    expect(report.findings[0].clause?.pageStart).toBe(2);
+    expect(report.findings[0].citations[0].sourceId).toBe("civil-552");
   });
 });

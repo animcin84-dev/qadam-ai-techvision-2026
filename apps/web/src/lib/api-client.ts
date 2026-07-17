@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { AnalysisReport } from "@/lib/report-types";
+
 const acceptedAnalysisSchema = z.object({
   analysis_id: z.string().uuid(),
   access_token: z.string().min(20),
@@ -9,6 +11,44 @@ const acceptedAnalysisSchema = z.object({
 const problemSchema = z.object({
   code: z.string(),
   detail: z.string(),
+});
+
+const citationSchema = z.object({
+  source_id: z.string(),
+  source_title: z.string(),
+  reference: z.string(),
+  url: z.string().url(),
+  excerpt: z.string(),
+});
+
+const clauseSchema = z.object({
+  title: z.string(),
+  text: z.string(),
+  span: z.object({ page_start: z.number().nullable() }),
+});
+
+const findingSchema = z.object({
+  id: z.string().uuid(),
+  severity: z.enum(["high", "attention", "info"]),
+  category: z.string(),
+  title: z.string(),
+  explanation: z.string(),
+  action: z.string(),
+  landlord_question: z.string(),
+  clause: clauseSchema.nullable(),
+  citations: z.array(citationSchema),
+  confidence: z.number().min(0).max(1),
+});
+
+const reportSchema = z.object({
+  id: z.string().uuid(),
+  status: z.enum(["queued", "extracting", "analyzing", "completed", "failed"]),
+  language: z.enum(["ru", "kz", "mixed"]),
+  summary: z.string(),
+  findings: z.array(findingSchema),
+  missing_terms: z.array(z.string()),
+  failure_code: z.string().nullable(),
+  severity_counts: z.object({ high: z.number(), attention: z.number(), info: z.number() }),
 });
 
 export interface AcceptedAnalysis {
@@ -52,6 +92,55 @@ export async function uploadContract(file: File): Promise<AcceptedAnalysis> {
     analysisId: accepted.analysis_id,
     accessToken: accepted.access_token,
     status: accepted.status,
+  };
+}
+
+export async function getAnalysis(analysisId: string, accessToken: string): Promise<AnalysisReport> {
+  const response = await fetch(apiUrl(`/api/v1/analyses/${analysisId}`), {
+    headers: { "X-Analysis-Token": accessToken },
+    cache: "no-store",
+  });
+  const payload: unknown = await response.json();
+  if (!response.ok) {
+    const parsed = problemSchema.safeParse(payload);
+    throw new ApiProblem(
+      parsed.success ? parsed.data.code : "request_failed",
+      parsed.success ? parsed.data.detail : "Не удалось получить отчёт.",
+    );
+  }
+  const parsed = reportSchema.parse(payload);
+  return {
+    id: parsed.id,
+    status: parsed.status,
+    language: parsed.language,
+    summary: parsed.summary,
+    missingTerms: parsed.missing_terms,
+    failureCode: parsed.failure_code,
+    severityCounts: parsed.severity_counts,
+    findings: parsed.findings.map((finding) => ({
+      id: finding.id,
+      severity: finding.severity,
+      category: finding.category,
+      title: finding.title,
+      explanation: finding.explanation,
+      action: finding.action,
+      landlordQuestion: finding.landlord_question,
+      confidence: finding.confidence,
+      clause: finding.clause
+        ? {
+            title: finding.clause.title,
+            text: finding.clause.text,
+            pageStart: finding.clause.span.page_start,
+          }
+        : null,
+      citations: finding.citations.map((citation) => ({
+        sourceId: citation.source_id,
+        sourceTitle: citation.source_title,
+        reference: citation.reference,
+        url: citation.url,
+        excerpt: citation.excerpt,
+      })),
+    })),
   };
 }
 
